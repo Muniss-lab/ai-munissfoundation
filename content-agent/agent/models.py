@@ -46,7 +46,13 @@ class VideoPlan(BaseModel):
 
     title: str
     language: str
+    angle: str = Field(default="", description="Story angle from the pillar, e.g. failure_postmortem.")
     hook: str = Field(description="First line, written to stop the scroll.")
+    wow_moment: str = Field(default="", description="The one surprising insight, number or reversal.")
+    story_source: str = Field(
+        default="none",
+        description="story_bank:<id> | public_case:<name> | hypothetical | none",
+    )
     scenes: list[Scene]
     caption: str = Field(description="Post text for social platforms.")
     hashtags: list[str]
@@ -65,11 +71,15 @@ class VideoPlan(BaseModel):
 VIDEO_PLAN_SCHEMA: dict = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["title", "language", "hook", "scenes", "caption", "hashtags", "thumbnail_text"],
+    "required": ["title", "language", "angle", "hook", "wow_moment", "story_source", "scenes",
+                 "caption", "hashtags", "thumbnail_text"],
     "properties": {
         "title": {"type": "string"},
         "language": {"type": "string"},
+        "angle": {"type": "string"},
         "hook": {"type": "string"},
+        "wow_moment": {"type": "string"},
+        "story_source": {"type": "string"},
         "scenes": {
             "type": "array",
             "items": {
@@ -91,5 +101,63 @@ VIDEO_PLAN_SCHEMA: dict = {
         "caption": {"type": "string"},
         "hashtags": {"type": "array", "items": {"type": "string"}},
         "thumbnail_text": {"type": "string"},
+    },
+}
+
+
+REVIEW_CRITERIA = ["hook", "wow_moment", "story", "specificity", "audience_fit", "pacing"]
+
+
+class Review(BaseModel):
+    """Second-pass critique of a plan, used as the quality gate."""
+
+    scores: dict[str, int]
+    verdict: str
+    fixes: list[str]
+
+    def passes(self, min_score: int) -> bool:
+        return all(self.scores.get(c, 0) >= min_score for c in REVIEW_CRITERIA)
+
+
+REVIEW_SCHEMA: dict = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["scores", "verdict", "fixes"],
+    "properties": {
+        "scores": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": REVIEW_CRITERIA,
+            "properties": {c: {"type": "integer"} for c in REVIEW_CRITERIA},
+        },
+        "verdict": {"type": "string"},
+        "fixes": {"type": "array", "items": {"type": "string"}},
+    },
+}
+
+
+class Idea(BaseModel):
+    pillar: str
+    angle: str
+    title: str
+    hook: str
+    wow_moment: str
+    story_source: str
+
+
+IDEAS_SCHEMA: dict = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["ideas"],
+    "properties": {
+        "ideas": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": list(Idea.model_fields),
+                "properties": {k: {"type": "string"} for k in Idea.model_fields},
+            },
+        }
     },
 }

@@ -44,3 +44,43 @@ def test_pillar_mix_keeps_70_30(tmp_path, monkeypatch):
     assert picks.count("ai_employees") == 3
     # A pillar you name is always used.
     assert Job.create(settings, "agent demo", "ai_employees").state["pillar"] == "ai_employees"
+
+
+def test_quality_gate_rewrites_weak_plan(tmp_path, monkeypatch):
+    from agent import script_writer
+    from agent.models import REVIEW_CRITERIA, Review
+
+    monkeypatch.setenv("JOBS_DIR", str(tmp_path / "jobs"))
+    settings = load_settings(dry_run=True)
+    scores = iter([5, 9])  # first review fails, second passes
+    feedback_seen = []
+
+    def fake_review(plan, s, pillar=None):
+        v = next(scores)
+        return Review(scores={c: v for c in REVIEW_CRITERIA}, verdict="", fixes=["Make the wow moment a number"])
+
+    real_write = script_writer.write_plan
+
+    def spy_write(brief, s, feedback=None, *a, **k):
+        feedback_seen.append(feedback)
+        return real_write(brief, s, feedback, *a, **k)
+
+    monkeypatch.setattr(script_writer, "review_plan", fake_review)
+    monkeypatch.setattr(script_writer, "write_plan", spy_write)
+    job = Job.create(settings, "why agencies stall at 10 crore", "business_coaching", "failure_postmortem")
+    job.make_plan()
+    assert feedback_seen == [None, "- Make the wow moment a number"]
+    assert job.state["quality_passed"] is True
+    assert len(json.loads((job.dir / "review.json").read_text())) == 2
+
+
+def test_plan_cannot_cite_missing_story():
+    import pytest
+    from agent.script_writer import _check_story_source, _dry_run_plan
+
+    settings = load_settings(dry_run=True)
+    plan = _dry_run_plan("x", settings)
+    plan.story_source = "story_bank:made-up"
+    with pytest.raises(RuntimeError):
+        _check_story_source(plan, [{"id": "real-one"}])
+    _check_story_source(plan.model_copy(update={"story_source": "story_bank:real-one"}), [{"id": "real-one"}])

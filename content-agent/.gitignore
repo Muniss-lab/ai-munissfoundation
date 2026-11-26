@@ -9,3 +9,6 @@ assets/**/*
 !assets/*/
 !assets/**/.gitkeep
 footage/
+
+# your private client stories
+stories.yaml

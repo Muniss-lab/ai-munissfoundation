@@ -1,0 +1,23 @@
+# Your story bank: real business stories the scripts are built on.
+#
+# Stories are what make viewers stop and say "wow". Add real cases from your clients and your own
+# experience: where they succeeded, and where businesses failed. Anonymise them (no client names
+# unless you have written permission). Use real numbers; scripts will never invent numbers or
+# claim a made-up story is real.
+#
+# Copy this file to stories.yaml (kept private: git-ignored) and copy the template for each story.
+#
+# - id: agency-owner-holiday            # short unique name
+#   type: success                       # success | failure | success_vs_failure
+#   pillar: business_coaching           # business_coaching | ai_employees
+#   business: "Digital marketing agency, Bengaluru, 45 people"
+#   revenue: "₹8 Cr/year"                # at the start of the story
+#   situation: "Owner handled every key client; could not take a week off in 6 years."
+#   turning_point: "Built a 3-person leadership team and handed over client relationships one by one."
+#   failure_point: ""                   # for failures: the exact moment / decision it went wrong
+#   result: "₹14 Cr in 2 years; owner took a 3-week holiday with zero escalations."
+#   lesson: "Your business can only grow as big as your second line."
+#   wow: "Revenue went UP 40% in the year the owner worked fewer hours."   # the surprising bit
+#   permission: anonymised              # anonymised | named_with_permission
+
+stories: []

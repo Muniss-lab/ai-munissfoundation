@@ -1,6 +1,9 @@
 """Command line:  python -m agent <command>
 
-  plan "brief"              Claude writes the script and scene plan (no cost beyond Claude)
+  ideas [--count 10]        video ideas across pillars/angles, each with its wow moment
+  plan "brief"              Claude writes the script and scene plan, then scores it and
+                            rewrites it until it passes the quality gate (Claude cost only)
+       [--pillar P] [--angle A]
   revise <job> "feedback"   rewrite the plan with your changes
   show <job>                print the plan
   render <job>              approve the plan: make voice, avatar, B-roll, edit -> final.mp4
@@ -16,14 +19,26 @@ import argparse
 import json
 import sys
 
+from . import script_writer
 from .pipeline import Job, list_jobs, pillar_mix
 from .settings import load_settings
 
 
 def _print_plan(job: Job) -> None:
     p = job.plan
-    print(f"\nJob: {job.id}\nPillar: {job.state.get('pillar')}\nTitle: {p.title}\n"
-          f"Language: {p.language}  |  ~{p.word_count} words\n")
+    print(f"\nJob: {job.id}\nPillar: {job.state.get('pillar')}  |  Angle: {p.angle}\nTitle: {p.title}\n"
+          f"Language: {p.language}  |  ~{p.word_count} words")
+    print(f"WOW MOMENT: {p.wow_moment}\nStory: {p.story_source}")
+    if p.story_source.startswith("public_case"):
+        print("  ! Public case: fact-check the details before publishing.")
+    elif p.story_source == "hypothetical":
+        print("  ! Hypothetical example: add a real story to stories.yaml for a stronger video.")
+    review = job.state.get("review")
+    if review:
+        scores = "  ".join(f"{k} {v}" for k, v in review["scores"].items())
+        mark = "PASSED" if job.state.get("quality_passed") else "BELOW TARGET - consider revise"
+        print(f"Quality: {scores}  [{mark}]")
+    print()
     for i, s in enumerate(p.scenes, 1):
         extra = {"broll": f" [B-roll: {s.broll_query}]", "screen": f" [screen: {s.screen_asset}]"}.get(s.visual.value, "")
         print(f"  {i}. ({s.visual.value}, {s.expression.value}){extra}")
@@ -41,6 +56,10 @@ def main(argv: list[str] | None = None) -> int:
         c = sub.add_parser(name)
         c.add_argument("brief")
         c.add_argument("--pillar", help="business_coaching or ai_employees (default: keeps the 70/30 mix)")
+        c.add_argument("--angle", help="e.g. failure_postmortem, success_breakdown (default: Claude picks)")
+    i = sub.add_parser("ideas")
+    i.add_argument("--count", type=int, default=10)
+    i.add_argument("--topic")
     r = sub.add_parser("revise"); r.add_argument("job"); r.add_argument("feedback")
     sub.add_parser("show").add_argument("job")
     sub.add_parser("render").add_argument("job")
@@ -51,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = load_settings(dry_run=args.dry_run or None)
     try:
         if args.cmd in {"plan", "make"}:
-            job = Job.create(settings, args.brief, args.pillar)
+            job = Job.create(settings, args.brief, args.pillar, args.angle)
             job.make_plan()
             _print_plan(job)
             if args.cmd == "plan":
@@ -73,6 +92,12 @@ def main(argv: list[str] | None = None) -> int:
             job = Job(settings, args.job)
             platforms = args.platforms.split(",") if args.platforms else None
             print(json.dumps(job.publish(platforms, args.at), indent=2))
+        elif args.cmd == "ideas":
+            ideas = script_writer.suggest_ideas(settings, args.count, pillar_mix(settings), args.topic)
+            for n, idea in enumerate(ideas, 1):
+                print(f"{n:>2}. [{idea.pillar} / {idea.angle}] {idea.title}\n"
+                      f"    Hook: {idea.hook}\n    Wow:  {idea.wow_moment}\n    Story: {idea.story_source}")
+                print(f"    -> python -m agent plan \"{idea.title}\" --pillar {idea.pillar} --angle {idea.angle}\n")
         elif args.cmd == "list":
             for j in list_jobs(settings):
                 print(f"{j['id']:<64} {str(j['pillar']):<18} {j['status']:<14} {j['brief'][:50]}")

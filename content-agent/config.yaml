@@ -18,6 +18,9 @@ creator:
 
 # What the videos are about. When you don't name a pillar, the agent picks the one furthest
 # below its share of your past videos, so the mix stays at these percentages.
+#
+# Each pillar has story angles. Claude picks the angle that best fits the brief, or you choose
+# one with --angle. Stories come from stories.yaml (your real, anonymised client stories).
 content_pillars:
   business_coaching:
     share: 0.70
@@ -25,6 +28,20 @@ content_pillars:
       Business coaching for scaling a service business: leadership team, delegation and owner
       dependency, systems and SOPs, hiring senior people, sales and pricing, margins and cash,
       the owner's time and role. AI may appear briefly as a helper, but the lesson is the business.
+    angles:
+      success_breakdown: >-
+        How a business crossed a milestone (e.g. ₹5 Cr to ₹20 Cr, or owner out of daily
+        operations): the 2-3 decisions that made the difference, the turning point, the numbers.
+      failure_postmortem: >-
+        Why a profitable business stalled or collapsed: the exact moment it went wrong, the warning
+        signs everyone ignored, and what the owner should have done instead.
+      success_vs_failure: >-
+        Two similar businesses, same starting point; one scaled and one failed. The one decision
+        that separated them.
+      myth_bust: >-
+        A belief most ₹5 Cr+ owners hold that is quietly costing them, why it is wrong, what is true.
+      framework: >-
+        A practical 3-step system the owner can apply this week, proven with a story.
   ai_employees:
     share: 0.30
     focus: >-
@@ -32,6 +49,21 @@ content_pillars:
       lead qualification, client onboarding, reports, recruitment screening, support, content).
       Show what the AI employee does, what it costs compared with a hire, how to set it up and
       manage it like a team member, and where a human must stay in charge. Practical, no hype.
+    angles:
+      ai_employee_in_action: >-
+        Show one AI employee doing one real job end to end (screen demo), and the result.
+      before_after: >-
+        A business before and after adding an AI employee: hours, response time, cost, revenue.
+      cost_vs_hire: >-
+        The real cost of an AI employee compared with hiring for the same role, including where
+        the AI is worse and a human is still needed.
+      ai_failure: >-
+        Where a business failed with AI (wrong role, no owner, no checks), and how to avoid it.
+
+# Quality gate: a second Claude pass scores every plan 1-10 and rewrites weak ones.
+quality:
+  min_score: 8          # every criterion must reach this
+  max_rewrites: 2
 
 # Video formats. Pick one with `active`. Presets describe format, pacing and delivery only:
 # scripts are always in your own words, stories and brand, never another coach's lines,

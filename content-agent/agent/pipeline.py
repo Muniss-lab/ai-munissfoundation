@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import avatar, editor, publisher, script_writer, voice
 from .media import require_ffmpeg
-from .models import VideoPlan
+from .models import Review, VideoPlan
 from .settings import Settings
 
 
@@ -27,7 +27,8 @@ class Job:
 
     # --- persistence ---------------------------------------------------------
     @classmethod
-    def create(cls, settings: Settings, brief: str, pillar: str | None = None) -> "Job":
+    def create(cls, settings: Settings, brief: str, pillar: str | None = None,
+               angle: str | None = None) -> "Job":
         if pillar and settings.pillars and pillar not in settings.pillars:
             raise RuntimeError(f"Unknown pillar '{pillar}'. Choose from: {', '.join(settings.pillars)}")
         pillar = pillar or choose_pillar(settings)
@@ -35,7 +36,8 @@ class Job:
         job_id = f"{datetime.now():%Y%m%d-%H%M%S-%f}"[:-3] + f"-{slug}"
         job = cls(settings, job_id)
         job.dir.mkdir(parents=True)
-        job.state = {"id": job_id, "brief": brief, "pillar": pillar, "status": "new", "history": []}
+        job.state = {"id": job_id, "brief": brief, "pillar": pillar, "angle": angle,
+                     "status": "new", "history": []}
         job.save("created")
         return job
 
@@ -53,12 +55,28 @@ class Job:
 
     # --- steps ---------------------------------------------------------------
     def make_plan(self, feedback: str | None = None) -> VideoPlan:
+        """Write (or revise) the plan, then run the quality gate: score it and rewrite weak plans."""
         previous = self.plan if feedback and (self.dir / "plan.json").exists() else None
-        plan = script_writer.write_plan(self.state["brief"], self.settings, feedback, previous,
-                                        pillar=self.state.get("pillar"))
+        pillar, angle = self.state.get("pillar"), self.state.get("angle")
+        plan = script_writer.write_plan(self.state["brief"], self.settings, feedback, previous, pillar, angle)
+
+        q = self.settings.raw.get("quality", {})
+        min_score, rewrites = int(q.get("min_score", 8)), int(q.get("max_rewrites", 2))
+        reviews = []
+        for attempt in range(rewrites + 1):
+            review = script_writer.review_plan(plan, self.settings, pillar)
+            reviews.append(review.model_dump())
+            if review.passes(min_score) or attempt == rewrites:
+                break
+            fixes = "\n".join(f"- {f}" for f in review.fixes) or review.verdict
+            plan = script_writer.write_plan(self.state["brief"], self.settings, fixes, plan, pillar, angle)
+
+        (self.dir / "review.json").write_text(json.dumps(reviews, indent=2, ensure_ascii=False))
         self._write_plan(plan)
-        self.state["status"] = "plan_ready"
-        self.save("plan revised: " + feedback if feedback else "plan written")
+        self.state.update(status="plan_ready", review=reviews[-1],
+                          quality_passed=Review.model_validate(reviews[-1]).passes(min_score))
+        self.save(("plan revised: " + feedback if feedback else "plan written")
+                  + f" ({len(reviews)} review round(s))")
         return plan
 
     def render(self) -> Path:

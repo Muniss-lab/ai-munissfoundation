@@ -86,6 +86,24 @@ python -m pytest -q
 `config.yaml` holds your niche, audience, tone, video length, caption colour, zoom, platforms
 and voice provider. Edit it, then run `plan` again.
 
+**Stories and the wow moment.** Every script is built around one *wow moment* (a surprising
+number, counter-intuitive truth or reversal) and, where possible, a real success or failure story.
+
+- Copy `stories.example.yaml` to `stories.yaml` and add your real, anonymised client stories:
+  the situation, the turning point (success) or failure point (failure), the result in numbers,
+  the lesson and the surprising bit. `stories.yaml` is git-ignored, so it stays private.
+- Scripts use only the facts in your stories. With no matching story Claude uses a well-known
+  public case (flagged for you to fact-check) or a clearly labelled hypothetical. It never
+  presents an invented client or result as real.
+- Each pillar has story angles: `success_breakdown`, `failure_postmortem`, `success_vs_failure`,
+  `myth_bust`, `framework`; and for AI employees `ai_employee_in_action`, `before_after`,
+  `cost_vs_hire`, `ai_failure`. Pick one with `--angle`, or let Claude choose.
+- **Quality gate:** a second Claude pass scores every plan 1–10 on hook, wow moment, story,
+  specificity, audience fit and pacing, and rewrites it (up to 2 times) until every score reaches
+  8. Scores show with the plan; tune them under `quality` in `config.yaml`.
+- `python -m agent ideas --count 10` suggests a batch of ideas across pillars and angles, each
+  with its hook and wow moment, plus the command to make it.
+
 **Content mix.** `content_pillars` sets what the videos are about: 70% `business_coaching`,
 30% `ai_employees`. If you don't name a pillar, the agent picks the one furthest below its share,
 so the mix stays at 70/30. Choose one yourself with

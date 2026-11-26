@@ -97,7 +97,8 @@ def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settin
     f.write_text(scene.on_screen_text)
     # Shrink long headlines so they stay inside the frame.
     size = int(min(W * 0.06, W * 0.9 / max(1, len(scene.on_screen_text) * 0.6)))
-    return (f",drawtext=fontfile={font}:textfile={f.resolve()}:fontcolor=white:fontsize={size}"
+    # expansion=none: show "%" literally (otherwise "40%" is parsed as a format code and dropped).
+    return (f",drawtext=fontfile={font}:textfile={f.resolve()}:expansion=none:fontcolor=white:fontsize={size}"
             f":box=1:boxcolor=black@0.55:boxborderw={size // 3}:x=(w-text_w)/2:y=h*0.14")
 
 
