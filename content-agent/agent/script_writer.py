@@ -45,7 +45,7 @@ def write_plan(brief: str, settings: Settings, feedback: str | None = None,
     screens = settings.screen_assets()
     system = SYSTEM_PROMPT.format(
         creator=json.dumps(settings.creator, ensure_ascii=False, indent=2),
-        style="\n".join(f"- {s}" for s in settings.raw.get("style", {}).get("rules", [])) or "- (none given)",
+        style="\n".join(f"- {s}" for s in _style_rules(settings)) or "- (none given)",
         words=int(seconds * 2.4),
         seconds=seconds,
         screens=", ".join(screens) if screens else "none (do not use the screen visual)",
@@ -77,6 +77,16 @@ def write_plan(brief: str, settings: Settings, feedback: str | None = None,
     plan = VideoPlan.model_validate_json(text)
     _check_screen_assets(plan, screens)
     return plan
+
+
+def _style_rules(settings: Settings) -> list[str]:
+    """Rules of the active style preset (config.yaml -> style.active), plus any extra rules."""
+    style = settings.raw.get("style", {})
+    presets = style.get("presets", {})
+    active = style.get("active")
+    if active and active not in presets:
+        raise RuntimeError(f"style.active is '{active}', but there is no preset with that name in config.yaml")
+    return list(presets.get(active, {}).get("rules", [])) + list(style.get("rules", []))
 
 
 def _check_screen_assets(plan: VideoPlan, available: list[str]) -> None:

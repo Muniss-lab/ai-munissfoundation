@@ -83,8 +83,15 @@ python -m pytest -q
 
 ## Settings
 
-`config.yaml` holds your niche, audience, tone, style rules, video length, caption colour,
-zoom, platforms and voice provider. Edit it, then run `plan` again.
+`config.yaml` holds your niche, audience, tone, video length, caption colour, zoom, platforms
+and voice provider. Edit it, then run `plan` again.
+
+Video formats are presets under `style.presets`; switch with `style.active`:
+
+- `indian_business_coach` (default): energetic stage-speaker format for Indian SME owners, in English, with a practical 3-step system, Indian business examples and a client story.
+- `fast_paced_ai_coach`: fast-cut, framework-led format.
+
+Presets copy a *format* only. Scripts are always written in your own words, stories and brand.
 
 ## AI disclosure
 

@@ -52,7 +52,7 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
 def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: Path,
                    W: int, H: int, settings: Settings, work: Path, i: int) -> None:
     fill = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
-    headline = _headline(scene, work, i, W, H)
+    headline = _headline(scene, work, i, W, H, settings)
 
     if scene.visual == Visual.avatar or (scene.visual == Visual.screen and not scene.screen_asset):
         inputs = ["-i", str(clip)]
@@ -88,15 +88,16 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
                 "-t", f"{d:.3f}", *ENCODE, str(out)])
 
 
-def _headline(scene: Scene, work: Path, i: int, W: int, H: int) -> str:
+def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settings) -> str:
     """drawtext filter for the scene's on-screen text (read from a file to avoid escaping issues)."""
     if not scene.on_screen_text:
         return ""
+    font = settings.video.get("headline_font_file") or FONT
     f = work / f"headline_{i:02d}.txt"
     f.write_text(scene.on_screen_text)
     # Shrink long headlines so they stay inside the frame.
     size = int(min(W * 0.06, W * 0.9 / max(1, len(scene.on_screen_text) * 0.6)))
-    return (f",drawtext=fontfile={FONT}:textfile={f.resolve()}:fontcolor=white:fontsize={size}"
+    return (f",drawtext=fontfile={font}:textfile={f.resolve()}:fontcolor=white:fontsize={size}"
             f":box=1:boxcolor=black@0.55:boxborderw={size // 3}:x=(w-text_w)/2:y=h*0.14")
 
 
@@ -132,7 +133,8 @@ def _ass_colour(hex_rgb: str) -> str:
 def _finish(joined: Path, srt: Path, final: Path, settings: Settings, vertical: bool) -> None:
     colour = _ass_colour(settings.video.get("caption_color", "#FFFFFF"))
     size = settings.video.get("caption_size", 16)
-    style = (f"FontName=DejaVu Sans,Bold=1,FontSize={size},PrimaryColour={colour},OutlineColour=&H00000000,"
+    font = settings.video.get("caption_font", "DejaVu Sans")
+    style = (f"FontName={font},Bold=1,FontSize={size},PrimaryColour={colour},OutlineColour=&H00000000,"
              f"BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV={70 if vertical else 30}")
     vf = f"subtitles={srt.name}:force_style='{style}'"
     music = settings.video.get("music")

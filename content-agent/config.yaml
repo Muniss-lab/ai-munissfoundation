@@ -3,24 +3,41 @@
 creator:
   name: "Muniss Foundation"            # how you introduce yourself
   niche: "Business coaching using AI"
-  audience: "Founders, small business owners and coaches who want to grow with AI without burning out"
-  default_language: "English"          # e.g. "Tamil", "Hindi"; can be changed per video in the brief
+  audience: "Indian business owners and entrepreneurs (SMEs, family businesses) who want to grow using AI and systems"
+  default_language: "English"          # can be changed per video in the brief
   call_to_action: "Follow for more, and comment 'AI' to get the free playbook"
   voice_and_tone: "Direct, confident, warm. Speaks like a coach to one person. Short sentences."
   avoid:
     - "Hype or income guarantees"
     - "Jargon without explaining it"
 
-# Format and pacing inspired by high-energy business-coaching channels.
-# These describe the *format* only; everything is written in your own words and brand.
+# Video formats. Pick one with `active`. Presets describe format, pacing and delivery only:
+# scripts are always in your own words, stories and brand, never another coach's lines,
+# frameworks, programme names or catchphrases.
 style:
-  rules:
-    - "Hook in the first sentence: a bold claim, a painful problem, or a surprising number."
-    - "One clear idea per video, delivered as a simple numbered framework (2-4 steps)."
-    - "Short punchy sentences. Change the shot every 3-6 seconds."
-    - "Mix talking-to-camera with B-roll and screen demos of the AI tools being used."
-    - "Use a concrete story or client example (anonymised) to prove the point."
-    - "End with one clear call to action."
+  active: indian_business_coach
+  presets:
+    # Energetic Indian business-coaching format for SME owners (like Rajiv Talreja-style videos)
+    indian_business_coach:
+      rules:
+        - "Speak to Indian business owners: traders, manufacturers, family businesses, service firms, first-generation entrepreneurs."
+        - "Language: clear, simple English as an Indian business coach speaks it on stage; Indian examples, rupees (lakhs/crores) and local business context."
+        - "Open by calling out a painful, specific business problem as a direct question to the owner (e.g. staff not taking ownership, cash stuck in credit, owner doing everything)."
+        - "High energy, stage-speaker delivery: strong conviction, rhetorical questions, repetition of the key line for emphasis."
+        - "Teach one practical system in 3 simple steps, each with a real Indian business example (shop, factory, agency, clinic)."
+        - "Show how AI makes that system easier, with a screen demo where one is available."
+        - "Tell a short client story (anonymised) with a before/after result; never promise guaranteed income."
+        - "Close with a strong one-line takeaway, then the call to action."
+    # Fast-cut, framework-led format (like Dan Martell-style videos)
+    fast_paced_ai_coach:
+      rules:
+        - "Hook in the first sentence: a bold claim, a painful problem, or a surprising number."
+        - "One clear idea per video, delivered as a simple numbered framework (2-4 steps)."
+        - "Short punchy sentences. Change the shot every 3-6 seconds."
+        - "Mix talking-to-camera with B-roll and screen demos of the AI tools being used."
+        - "Use a concrete story or client example (anonymised) to prove the point."
+        - "End with one clear call to action."
+  rules: []   # extra rules that apply to every preset
 
 video:
   orientation: vertical          # vertical (Reels/Shorts/TikTok) or horizontal (YouTube long-form)
@@ -29,6 +46,8 @@ video:
   caption_words: 3               # words per caption flash
   caption_color: "#FFD400"       # bold yellow captions
   caption_size: 18
+  caption_font: "DejaVu Sans"
+  headline_font_file: "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
   music: ""                      # file name in assets/music/, e.g. "upbeat.mp3"
   music_volume: 0.12
   avatar_background_color: ""    # e.g. "#0F172A"; empty keeps the background from your footage
