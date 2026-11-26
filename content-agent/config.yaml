@@ -3,7 +3,12 @@
 creator:
   name: "Muniss Foundation"            # how you introduce yourself
   niche: "Business coaching using AI"
-  audience: "Indian business owners and entrepreneurs (SMEs, family businesses) who want to grow using AI and systems"
+  audience: >-
+    Established Indian business owners doing ₹5 crore+ revenue a year, mainly service businesses
+    (agencies, consultancies, CA/legal firms, clinics, IT services, training and education firms)
+    with at least ₹1 crore annual profit. They have a team and a working business; their problems
+    are scale, owner dependency, delegation, senior hiring, margins and their own time.
+    Not beginners, side-hustlers or small traders.
   default_language: "English"          # can be changed per video in the brief
   call_to_action: "Follow for more, and comment 'AI' to get the free playbook"
   voice_and_tone: "Direct, confident, warm. Speaks like a coach to one person. Short sentences."
@@ -20,11 +25,12 @@ style:
     # Energetic Indian business-coaching format for SME owners (like Rajiv Talreja-style videos)
     indian_business_coach:
       rules:
-        - "Speak to Indian business owners: traders, manufacturers, family businesses, service firms, first-generation entrepreneurs."
-        - "Language: clear, simple English as an Indian business coach speaks it on stage; Indian examples, rupees (lakhs/crores) and local business context."
-        - "Open by calling out a painful, specific business problem as a direct question to the owner (e.g. staff not taking ownership, cash stuck in credit, owner doing everything)."
+        - "Speak peer-to-peer to owners of ₹5 crore+ service businesses with ₹1 crore+ profit. Never explain basics; assume they already have a team, clients and cash flow."
+        - "Language: clear, confident English as an Indian business coach speaks it on stage; Indian context, figures in lakhs/crores."
+        - "Open by calling out a specific growth-stage problem as a direct question to the owner (e.g. business stops when you take a holiday, second-line leaders not stepping up, stuck at the same revenue for 3 years, margins falling as the team grows)."
         - "High energy, stage-speaker delivery: strong conviction, rhetorical questions, repetition of the key line for emphasis."
-        - "Teach one practical system in 3 simple steps, each with a real Indian business example (shop, factory, agency, clinic)."
+        - "Teach one practical system in 3 simple steps, each with a realistic example from a ₹5-50 crore service business (agency, consultancy, CA firm, clinic chain, IT services, training company)."
+        - "Position AI as leverage for the owner and leadership team (decisions, delegation, reporting, sales follow-up, hiring), not as cheap tricks or tool lists."
         - "Show how AI makes that system easier, with a screen demo where one is available."
         - "Tell a short client story (anonymised) with a before/after result; never promise guaranteed income."
         - "Close with a strong one-line takeaway, then the call to action."
