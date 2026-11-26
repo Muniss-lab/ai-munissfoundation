@@ -1,0 +1,148 @@
+"""Step 4: edit the final video with FFmpeg.
+
+For each scene the editor builds a segment:
+  avatar -> you talking, full frame
+  broll  -> stock/your B-roll full frame, your voice continues underneath
+  screen -> your screen recording, you in a corner bubble, your voice continues
+then adds on-screen headlines, joins the segments, burns in captions and mixes background music.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from .broll import fetch_broll
+from .media import duration, run_ffmpeg
+from .models import Scene, VideoPlan, Visual
+from .settings import Settings
+
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30",
+          "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"]
+
+
+def edit_video(plan: VideoPlan, settings: Settings, work: Path,
+               avatar_clips: list[Path | None], audio: list[Path] | None) -> Path:
+    vertical = settings.video.get("orientation", "vertical") != "horizontal"
+    W, H = (1080, 1920) if vertical else (1920, 1080)
+    seg_dir = work / "segments"
+    seg_dir.mkdir(parents=True, exist_ok=True)
+
+    segments, durations = [], []
+    for i, scene in enumerate(plan.scenes):
+        clip = avatar_clips[i]
+        voice = clip if clip is not None else audio[i]  # audio source for this scene
+        d = duration(voice)
+        seg = seg_dir / f"seg_{i:02d}.mp4"
+        _build_segment(scene, clip, voice, d, seg, W, H, settings, work, i)
+        segments.append(seg)
+        durations.append(d)
+
+    joined = work / "joined.mp4"
+    concat_list = work / "segments.txt"
+    concat_list.write_text("".join(f"file '{p.resolve()}'\n" for p in segments))
+    run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(joined)])
+
+    srt = work / "captions.srt"
+    srt.write_text(_captions(plan, durations, settings.video.get("caption_words", 4)))
+    final = work / "final.mp4"
+    _finish(joined, srt, final, settings, vertical)
+    return final
+
+
+def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: Path,
+                   W: int, H: int, settings: Settings, work: Path, i: int) -> None:
+    fill = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
+    headline = _headline(scene, work, i, W, H)
+
+    if scene.visual == Visual.avatar or (scene.visual == Visual.screen and not scene.screen_asset):
+        inputs = ["-i", str(clip)]
+        # Fast-paced style: every other talking shot is a tighter "punch-in" framing.
+        zoom = float(settings.video.get("punch_in_zoom", 1.0))
+        punch = f",crop=iw/{zoom}:ih/{zoom},scale={W}:{H}" if zoom > 1 and i % 2 == 1 else ""
+        graph = f"[0:v]{fill}{punch}{headline}[v]"
+        amap = "0:a"
+    elif scene.visual == Visual.broll:
+        broll = fetch_broll(scene.broll_query or scene.text[:40], settings,
+                            work / f"broll_{i:02d}.mp4", d)
+        inputs = ["-stream_loop", "-1", "-i", str(broll), "-i", str(voice)]
+        graph = f"[0:v]{fill}{headline}[v]"
+        amap = "1:a"
+    else:  # screen recording + you in a corner bubble
+        screen = settings.assets_dir / "screen" / scene.screen_asset
+        b = int(min(W, H) * 0.34)  # bubble size
+        side = min(W, H)
+        # Square crop of the avatar frame around the face (upper-middle of the frame).
+        cx, cy = (W - side) // 2, int((H - side) * 0.25)
+        inputs = ["-stream_loop", "-1", "-i", str(screen), "-i", str(clip)]
+        graph = (
+            f"[0:v]scale={W}:{H}:force_original_aspect_ratio=decrease,"
+            f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x111111,setsar=1[bg];"
+            f"[1:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+            f"crop={side}:{side}:{cx}:{cy},scale={b}:{b},pad={b + 12}:{b + 12}:6:6:color=white[me];"
+            # bottom-right, below the captions and clear of the headline at the top
+            f"[bg][me]overlay=W-w-40:H-h-60{headline}[v]"
+        )
+        amap = "1:a"
+
+    run_ffmpeg([*inputs, "-filter_complex", graph, "-map", "[v]", "-map", amap,
+                "-t", f"{d:.3f}", *ENCODE, str(out)])
+
+
+def _headline(scene: Scene, work: Path, i: int, W: int, H: int) -> str:
+    """drawtext filter for the scene's on-screen text (read from a file to avoid escaping issues)."""
+    if not scene.on_screen_text:
+        return ""
+    f = work / f"headline_{i:02d}.txt"
+    f.write_text(scene.on_screen_text)
+    # Shrink long headlines so they stay inside the frame.
+    size = int(min(W * 0.06, W * 0.9 / max(1, len(scene.on_screen_text) * 0.6)))
+    return (f",drawtext=fontfile={FONT}:textfile={f.resolve()}:fontcolor=white:fontsize={size}"
+            f":box=1:boxcolor=black@0.55:boxborderw={size // 3}:x=(w-text_w)/2:y=h*0.14")
+
+
+def _captions(plan: VideoPlan, durations: list[float], words_per_caption: int) -> str:
+    """Short word-group captions, timed proportionally within each scene."""
+    lines, t, n = [], 0.0, 1
+    for scene, d in zip(plan.scenes, durations):
+        words = scene.text.split()
+        chunks = [words[k:k + words_per_caption] for k in range(0, len(words), words_per_caption)]
+        start = t
+        for chunk in chunks:
+            end = start + d * len(chunk) / max(1, len(words))
+            lines.append(f"{n}\n{_ts(start)} --> {_ts(end)}\n{' '.join(chunk)}\n")
+            n, start = n + 1, end
+        t += d
+    return "\n".join(lines)
+
+
+def _ts(s: float) -> str:
+    ms = int(round(s * 1000))
+    h, ms = divmod(ms, 3_600_000)
+    m, ms = divmod(ms, 60_000)
+    sec, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
+
+
+def _ass_colour(hex_rgb: str) -> str:
+    """'#FFD400' -> '&H0000D4FF' (subtitle colours are written blue-green-red)."""
+    h = hex_rgb.lstrip("#")
+    return f"&H00{h[4:6]}{h[2:4]}{h[0:2]}".upper()
+
+
+def _finish(joined: Path, srt: Path, final: Path, settings: Settings, vertical: bool) -> None:
+    colour = _ass_colour(settings.video.get("caption_color", "#FFFFFF"))
+    size = settings.video.get("caption_size", 16)
+    style = (f"FontName=DejaVu Sans,Bold=1,FontSize={size},PrimaryColour={colour},OutlineColour=&H00000000,"
+             f"BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV={70 if vertical else 30}")
+    vf = f"subtitles={srt.name}:force_style='{style}'"
+    music = settings.video.get("music")
+    music_path = (settings.assets_dir / "music" / music) if music else None
+    if music_path and music_path.exists():
+        vol = settings.video.get("music_volume", 0.12)
+        args = ["-i", joined.name, "-stream_loop", "-1", "-i", str(music_path.resolve()),
+                "-filter_complex",
+                f"[0:v]{vf}[v];[1:a]volume={vol}[m];[0:a][m]amix=inputs=2:duration=first:normalize=0[a]",
+                "-map", "[v]", "-map", "[a]"]
+    else:
+        args = ["-i", joined.name, "-vf", vf, "-map", "0:v", "-map", "0:a"]
+    run_ffmpeg([*args, *ENCODE, "-movflags", "+faststart", final.name], cwd=joined.parent)

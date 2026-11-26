@@ -1,0 +1,43 @@
+# Your preferences. Edit freely; no secrets here (keys go in .env).
+
+creator:
+  name: "Muniss Foundation"            # how you introduce yourself
+  niche: "Business coaching using AI"
+  audience: "Founders, small business owners and coaches who want to grow with AI without burning out"
+  default_language: "English"          # e.g. "Tamil", "Hindi"; can be changed per video in the brief
+  call_to_action: "Follow for more, and comment 'AI' to get the free playbook"
+  voice_and_tone: "Direct, confident, warm. Speaks like a coach to one person. Short sentences."
+  avoid:
+    - "Hype or income guarantees"
+    - "Jargon without explaining it"
+
+# Format and pacing inspired by high-energy business-coaching channels.
+# These describe the *format* only; everything is written in your own words and brand.
+style:
+  rules:
+    - "Hook in the first sentence: a bold claim, a painful problem, or a surprising number."
+    - "One clear idea per video, delivered as a simple numbered framework (2-4 steps)."
+    - "Short punchy sentences. Change the shot every 3-6 seconds."
+    - "Mix talking-to-camera with B-roll and screen demos of the AI tools being used."
+    - "Use a concrete story or client example (anonymised) to prove the point."
+    - "End with one clear call to action."
+
+video:
+  orientation: vertical          # vertical (Reels/Shorts/TikTok) or horizontal (YouTube long-form)
+  target_seconds: 45
+  punch_in_zoom: 1.15            # every other talking shot zooms in; 1.0 turns it off
+  caption_words: 3               # words per caption flash
+  caption_color: "#FFD400"       # bold yellow captions
+  caption_size: 18
+  music: ""                      # file name in assets/music/, e.g. "upbeat.mp3"
+  music_volume: 0.12
+  avatar_background_color: ""    # e.g. "#0F172A"; empty keeps the background from your footage
+
+voice:
+  provider: heygen               # heygen (voice cloned in HeyGen) or elevenlabs
+  elevenlabs_model: eleven_multilingual_v2
+
+publishing:
+  platforms: [youtube, instagram, linkedin, facebook]   # also: tiktok, twitter
+  require_approval: true         # nothing is posted until you run the publish command
+  youtube_visibility: public

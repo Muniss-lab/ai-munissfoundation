@@ -1,0 +1,11 @@
+# secrets
+.env
+# local python env
+.venv/
+__pycache__/
+# generated videos and your private media (never commit footage of yourself)
+jobs/
+assets/**/*
+!assets/*/
+!assets/**/.gitkeep
+footage/

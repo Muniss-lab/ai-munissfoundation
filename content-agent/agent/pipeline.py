@@ -1,0 +1,100 @@
+"""Ties the steps together. Every video is a "job" folder under jobs/<job-id>/ holding its state.
+
+Two approval gates:
+  1. plan  -> you read the script/scenes and approve before any paid video is rendered
+  2. video -> you watch final.mp4 and approve before anything is posted
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import avatar, editor, publisher, script_writer, voice
+from .media import require_ffmpeg
+from .models import VideoPlan
+from .settings import Settings
+
+
+class Job:
+    def __init__(self, settings: Settings, job_id: str):
+        self.settings = settings
+        self.id = job_id
+        self.dir = settings.jobs_dir / job_id
+        self.state_file = self.dir / "job.json"
+        self.state: dict = json.loads(self.state_file.read_text()) if self.state_file.exists() else {}
+
+    # --- persistence ---------------------------------------------------------
+    @classmethod
+    def create(cls, settings: Settings, brief: str) -> "Job":
+        slug = re.sub(r"[^a-z0-9]+", "-", brief.lower()).strip("-")[:40] or "video"
+        job_id = f"{datetime.now():%Y%m%d-%H%M%S}-{slug}"
+        job = cls(settings, job_id)
+        job.dir.mkdir(parents=True)
+        job.state = {"id": job_id, "brief": brief, "status": "new", "history": []}
+        job.save("created")
+        return job
+
+    def save(self, event: str) -> None:
+        self.state.setdefault("history", []).append(
+            {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "event": event})
+        self.state_file.write_text(json.dumps(self.state, indent=2, ensure_ascii=False))
+
+    @property
+    def plan(self) -> VideoPlan:
+        return VideoPlan.model_validate_json((self.dir / "plan.json").read_text())
+
+    def _write_plan(self, plan: VideoPlan) -> None:
+        (self.dir / "plan.json").write_text(plan.model_dump_json(indent=2))
+
+    # --- steps ---------------------------------------------------------------
+    def make_plan(self, feedback: str | None = None) -> VideoPlan:
+        previous = self.plan if feedback and (self.dir / "plan.json").exists() else None
+        plan = script_writer.write_plan(self.state["brief"], self.settings, feedback, previous)
+        self._write_plan(plan)
+        self.state["status"] = "plan_ready"
+        self.save("plan revised: " + feedback if feedback else "plan written")
+        return plan
+
+    def render(self) -> Path:
+        if self.state["status"] not in {"plan_ready", "video_ready", "render_failed"}:
+            raise RuntimeError(f"Job is '{self.state['status']}'; write a plan first.")
+        require_ffmpeg()
+        plan = self.plan
+        work = self.dir / "work"
+        self.state["status"] = "rendering"
+        self.save("plan approved, rendering")
+        try:
+            audio = None
+            if self.settings.voice_provider == "elevenlabs":
+                audio = voice.synthesize_scenes(plan, self.settings, work / "audio")
+            clips = avatar.render_scenes(plan, self.settings, work / "avatar", audio)
+            final = editor.edit_video(plan, self.settings, work, clips, audio)
+        except Exception as e:
+            self.state["status"] = "render_failed"
+            self.state["error"] = str(e)
+            self.save("render failed")
+            raise
+        out = self.dir / "final.mp4"
+        final.replace(out)
+        self.state.update(status="video_ready", video=str(out), error=None)
+        self.save("video ready for review")
+        return out
+
+    def publish(self, platforms: list[str] | None = None, schedule_iso: str | None = None) -> dict:
+        if self.state["status"] != "video_ready":
+            raise RuntimeError(f"Job is '{self.state['status']}'; only a finished video can be posted.")
+        result = publisher.publish(self.plan, self.dir / "final.mp4", self.settings, self.dir,
+                                   platforms, schedule_iso)
+        self.state.update(status="scheduled" if schedule_iso else "published", publish_result=result)
+        self.save("video approved, " + ("scheduled " + schedule_iso if schedule_iso else "posted"))
+        return result
+
+
+def list_jobs(settings: Settings) -> list[dict]:
+    jobs = []
+    for f in sorted(settings.jobs_dir.glob("*/job.json"), reverse=True):
+        s = json.loads(f.read_text())
+        jobs.append({"id": s["id"], "status": s["status"], "brief": s["brief"]})
+    return jobs
