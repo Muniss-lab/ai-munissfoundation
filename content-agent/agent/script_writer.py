@@ -36,7 +36,7 @@ Available screen recordings: {screens}"""
 
 
 def write_plan(brief: str, settings: Settings, feedback: str | None = None,
-               previous: VideoPlan | None = None) -> VideoPlan:
+               previous: VideoPlan | None = None, pillar: str | None = None) -> VideoPlan:
     if settings.dry_run:
         return _dry_run_plan(brief, settings)
 
@@ -51,6 +51,8 @@ def write_plan(brief: str, settings: Settings, feedback: str | None = None,
         screens=", ".join(screens) if screens else "none (do not use the screen visual)",
     )
     user = f"Brief:\n{brief}\n\nLanguage: {settings.creator.get('default_language', 'English')}"
+    if pillar and pillar in settings.pillars:
+        user += f"\n\nContent pillar for this video: {pillar}\n{settings.pillars[pillar].get('focus', '')}"
     if previous and feedback:
         user += (
             f"\n\nThis is a revision. Previous plan:\n{previous.model_dump_json(indent=2)}"

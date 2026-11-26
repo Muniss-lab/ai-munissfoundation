@@ -16,13 +16,14 @@ import argparse
 import json
 import sys
 
-from .pipeline import Job, list_jobs
+from .pipeline import Job, list_jobs, pillar_mix
 from .settings import load_settings
 
 
 def _print_plan(job: Job) -> None:
     p = job.plan
-    print(f"\nJob: {job.id}\nTitle: {p.title}\nLanguage: {p.language}  |  ~{p.word_count} words\n")
+    print(f"\nJob: {job.id}\nPillar: {job.state.get('pillar')}\nTitle: {p.title}\n"
+          f"Language: {p.language}  |  ~{p.word_count} words\n")
     for i, s in enumerate(p.scenes, 1):
         extra = {"broll": f" [B-roll: {s.broll_query}]", "screen": f" [screen: {s.screen_asset}]"}.get(s.visual.value, "")
         print(f"  {i}. ({s.visual.value}, {s.expression.value}){extra}")
@@ -36,19 +37,21 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="agent", description="Muniss AI content agent")
     ap.add_argument("--dry-run", action="store_true", help="no API calls; placeholder media")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("plan").add_argument("brief")
+    for name in ("plan", "make"):
+        c = sub.add_parser(name)
+        c.add_argument("brief")
+        c.add_argument("--pillar", help="business_coaching or ai_employees (default: keeps the 70/30 mix)")
     r = sub.add_parser("revise"); r.add_argument("job"); r.add_argument("feedback")
     sub.add_parser("show").add_argument("job")
     sub.add_parser("render").add_argument("job")
     p = sub.add_parser("publish"); p.add_argument("job"); p.add_argument("--at"); p.add_argument("--platforms")
     sub.add_parser("list")
-    sub.add_parser("make").add_argument("brief")
     args = ap.parse_args(argv)
 
     settings = load_settings(dry_run=args.dry_run or None)
     try:
         if args.cmd in {"plan", "make"}:
-            job = Job.create(settings, args.brief)
+            job = Job.create(settings, args.brief, args.pillar)
             job.make_plan()
             _print_plan(job)
             if args.cmd == "plan":
@@ -72,7 +75,10 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(job.publish(platforms, args.at), indent=2))
         elif args.cmd == "list":
             for j in list_jobs(settings):
-                print(f"{j['id']:<60} {j['status']:<14} {j['brief'][:50]}")
+                print(f"{j['id']:<64} {str(j['pillar']):<18} {j['status']:<14} {j['brief'][:50]}")
+            mix = pillar_mix(settings)
+            total = sum(mix.values()) or 1
+            print("\nMix: " + ", ".join(f"{k} {v} ({v * 100 // total}%)" for k, v in mix.items()))
     except Exception as e:  # show a clean message, details are in jobs/<id>/job.json
         print(f"Error: {e}", file=sys.stderr)
         return 1

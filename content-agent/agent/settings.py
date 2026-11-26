@@ -28,6 +28,10 @@ class Settings:
         return self.raw.get("video", {})
 
     @property
+    def pillars(self) -> dict:
+        return self.raw.get("content_pillars", {})
+
+    @property
     def voice_provider(self) -> str:
         return self.raw.get("voice", {}).get("provider", "heygen")
 

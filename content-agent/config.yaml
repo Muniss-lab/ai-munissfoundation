@@ -2,7 +2,7 @@
 
 creator:
   name: "Muniss Foundation"            # how you introduce yourself
-  niche: "Business coaching using AI"
+  niche: "Business coaching for service businesses, and AI employees"
   audience: >-
     Established Indian business owners doing ₹5 crore+ revenue a year, mainly service businesses
     (agencies, consultancies, CA/legal firms, clinics, IT services, training and education firms)
@@ -15,6 +15,23 @@ creator:
   avoid:
     - "Hype or income guarantees"
     - "Jargon without explaining it"
+
+# What the videos are about. When you don't name a pillar, the agent picks the one furthest
+# below its share of your past videos, so the mix stays at these percentages.
+content_pillars:
+  business_coaching:
+    share: 0.70
+    focus: >-
+      Business coaching for scaling a service business: leadership team, delegation and owner
+      dependency, systems and SOPs, hiring senior people, sales and pricing, margins and cash,
+      the owner's time and role. AI may appear briefly as a helper, but the lesson is the business.
+  ai_employees:
+    share: 0.30
+    focus: >-
+      AI employees: AI agents that do a real role in a service business (sales follow-up,
+      lead qualification, client onboarding, reports, recruitment screening, support, content).
+      Show what the AI employee does, what it costs compared with a hire, how to set it up and
+      manage it like a team member, and where a human must stay in charge. Practical, no hype.
 
 # Video formats. Pick one with `active`. Presets describe format, pacing and delivery only:
 # scripts are always in your own words, stories and brand, never another coach's lines,
@@ -30,7 +47,6 @@ style:
         - "Open by calling out a specific growth-stage problem as a direct question to the owner (e.g. business stops when you take a holiday, second-line leaders not stepping up, stuck at the same revenue for 3 years, margins falling as the team grows)."
         - "High energy, stage-speaker delivery: strong conviction, rhetorical questions, repetition of the key line for emphasis."
         - "Teach one practical system in 3 simple steps, each with a realistic example from a ₹5-50 crore service business (agency, consultancy, CA firm, clinic chain, IT services, training company)."
-        - "Position AI as leverage for the owner and leadership team (decisions, delegation, reporting, sales follow-up, hiring), not as cheap tricks or tool lists."
         - "Show how AI makes that system easier, with a screen demo where one is available."
         - "Tell a short client story (anonymised) with a before/after result; never promise guaranteed income."
         - "Close with a strong one-line takeaway, then the call to action."

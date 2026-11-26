@@ -27,12 +27,15 @@ class Job:
 
     # --- persistence ---------------------------------------------------------
     @classmethod
-    def create(cls, settings: Settings, brief: str) -> "Job":
+    def create(cls, settings: Settings, brief: str, pillar: str | None = None) -> "Job":
+        if pillar and settings.pillars and pillar not in settings.pillars:
+            raise RuntimeError(f"Unknown pillar '{pillar}'. Choose from: {', '.join(settings.pillars)}")
+        pillar = pillar or choose_pillar(settings)
         slug = re.sub(r"[^a-z0-9]+", "-", brief.lower()).strip("-")[:40] or "video"
-        job_id = f"{datetime.now():%Y%m%d-%H%M%S}-{slug}"
+        job_id = f"{datetime.now():%Y%m%d-%H%M%S-%f}"[:-3] + f"-{slug}"
         job = cls(settings, job_id)
         job.dir.mkdir(parents=True)
-        job.state = {"id": job_id, "brief": brief, "status": "new", "history": []}
+        job.state = {"id": job_id, "brief": brief, "pillar": pillar, "status": "new", "history": []}
         job.save("created")
         return job
 
@@ -51,7 +54,8 @@ class Job:
     # --- steps ---------------------------------------------------------------
     def make_plan(self, feedback: str | None = None) -> VideoPlan:
         previous = self.plan if feedback and (self.dir / "plan.json").exists() else None
-        plan = script_writer.write_plan(self.state["brief"], self.settings, feedback, previous)
+        plan = script_writer.write_plan(self.state["brief"], self.settings, feedback, previous,
+                                        pillar=self.state.get("pillar"))
         self._write_plan(plan)
         self.state["status"] = "plan_ready"
         self.save("plan revised: " + feedback if feedback else "plan written")
@@ -96,5 +100,27 @@ def list_jobs(settings: Settings) -> list[dict]:
     jobs = []
     for f in sorted(settings.jobs_dir.glob("*/job.json"), reverse=True):
         s = json.loads(f.read_text())
-        jobs.append({"id": s["id"], "status": s["status"], "brief": s["brief"]})
+        jobs.append({"id": s["id"], "status": s["status"], "brief": s["brief"], "pillar": s.get("pillar")})
     return jobs
+
+
+def choose_pillar(settings: Settings) -> str | None:
+    """Pick the pillar furthest below its target share of past videos (e.g. 70/30)."""
+    pillars = settings.pillars
+    if not pillars:
+        return None
+    counts = {name: 0 for name in pillars}
+    for job in list_jobs(settings):
+        if job["pillar"] in counts:
+            counts[job["pillar"]] += 1
+    total = sum(counts.values()) + 1  # including the video being created now
+    # Deficit = how many videos this pillar is short of its share after one more video.
+    return max(pillars, key=lambda p: float(pillars[p].get("share", 0)) * total - counts[p])
+
+
+def pillar_mix(settings: Settings) -> dict[str, int]:
+    counts = {name: 0 for name in settings.pillars}
+    for job in list_jobs(settings):
+        if job["pillar"] in counts:
+            counts[job["pillar"]] += 1
+    return counts

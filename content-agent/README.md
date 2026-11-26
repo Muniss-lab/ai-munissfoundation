@@ -86,6 +86,11 @@ python -m pytest -q
 `config.yaml` holds your niche, audience, tone, video length, caption colour, zoom, platforms
 and voice provider. Edit it, then run `plan` again.
 
+**Content mix.** `content_pillars` sets what the videos are about: 70% `business_coaching`,
+30% `ai_employees`. If you don't name a pillar, the agent picks the one furthest below its share,
+so the mix stays at 70/30. Choose one yourself with
+`python -m agent plan "..." --pillar ai_employees`; `list` shows the current mix.
+
 Video formats are presets under `style.presets`; switch with `style.active`:
 
 - `indian_business_coach` (default): energetic stage-speaker format for Indian SME owners, in English, with a practical 3-step system, Indian business examples and a client story.

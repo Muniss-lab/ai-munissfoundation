@@ -34,3 +34,13 @@ def test_full_dry_run(tmp_path, monkeypatch):
     request = json.loads((job.dir / "publish_request.json").read_text())
     assert "#AIgenerated" in request["post"]
     assert job.state["status"] == "published"
+
+
+def test_pillar_mix_keeps_70_30(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBS_DIR", str(tmp_path / "jobs"))
+    settings = load_settings(dry_run=True)
+    picks = [Job.create(settings, f"video {n}").state["pillar"] for n in range(10)]
+    assert picks.count("business_coaching") == 7
+    assert picks.count("ai_employees") == 3
+    # A pillar you name is always used.
+    assert Job.create(settings, "agent demo", "ai_employees").state["pillar"] == "ai_employees"
