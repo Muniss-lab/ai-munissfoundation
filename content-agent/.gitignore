@@ -12,3 +12,6 @@ footage/
 
 # your private client stories
 stories.yaml
+
+# screen generator dependencies
+node_modules

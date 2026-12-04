@@ -48,6 +48,23 @@ and `jobs/` folders are git-ignored).
 3. Clone your voice in HeyGen (or ElevenLabs) from 1–3 minutes of clean speech.
 4. Copy the avatar ID and voice ID into `.env`.
 
+## Generated AI screens
+
+For "AI employee" scenes you don't have to record anything: the agent draws animated,
+unbranded app screens and saves them as screen assets.
+
+```bash
+python -m agent screen examples/screens/ai-lead-reply.json ai-lead-reply        # AI chatting with a lead
+python -m agent screen examples/screens/calendar-booking.json calendar-booking  # meeting booked by AI
+python -m agent screen examples/screens/daily-report.json daily-report          # AI daily report
+```
+
+Edit the JSON to change the conversation, names, numbers or times. Every generated screen is
+labelled "ILLUSTRATIVE DEMO"; for tutorials of real apps, record the real screen instead.
+In vertical videos, screens sit in a box between the headline and the captions, with you in the
+corner; a screen longer than its scene is sped up (up to 3×) so it finishes on time.
+Needs Node.js: `cd screens && npm install && npx playwright install chromium`.
+
 ## Your own media
 
 - `assets/screen/` – screen recordings of the AI tools you demo (Claude picks one by file name, so name them clearly, e.g. `claude-sales-email-demo.mp4`).

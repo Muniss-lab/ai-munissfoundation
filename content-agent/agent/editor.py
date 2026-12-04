@@ -73,10 +73,25 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
         side = min(W, H)
         # Square crop of the avatar frame around the face (upper-middle of the frame).
         cx, cy = (W - side) // 2, int((H - side) * 0.25)
-        inputs = ["-stream_loop", "-1", "-i", str(screen), "-i", str(clip)]
+        # A recording longer than the scene is sped up to fit (up to 3x), so viewers see it finish;
+        # a shorter one loops.
+        length = duration(screen)
+        fit = d / length if length > d else 1.0
+        if fit >= 1 / 3 and fit < 1:
+            inputs, speed = ["-i", str(screen), "-i", str(clip)], f"setpts={fit:.4f}*PTS,"
+        else:
+            inputs, speed = ["-stream_loop", "-1", "-i", str(screen), "-i", str(clip)], ""
+        if H > W:
+            # Vertical: the screen sits in a box between the headline (top) and the captions and
+            # your bubble (bottom), so nothing covers what the screen is showing.
+            bw, bh, by = int(W * 0.9) // 2 * 2, int(H * 0.52) // 2 * 2, int(H * 0.165)
+            screen_graph = (f"[0:v]{speed}scale={bw}:{bh}:force_original_aspect_ratio=decrease,"
+                            f"pad={W}:{H}:(ow-iw)/2:{by}+({bh}-ih)/2:color=0x0b1220,setsar=1[bg];")
+        else:
+            screen_graph = (f"[0:v]{speed}scale={W}:{H}:force_original_aspect_ratio=decrease,"
+                            f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x111111,setsar=1[bg];")
         graph = (
-            f"[0:v]scale={W}:{H}:force_original_aspect_ratio=decrease,"
-            f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x111111,setsar=1[bg];"
+            screen_graph +
             f"[1:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
             f"crop={side}:{side}:{cx}:{cy},scale={b}:{b},pad={b + 12}:{b + 12}:6:6:color=white[me];"
             # bottom-right, below the captions and clear of the headline at the top

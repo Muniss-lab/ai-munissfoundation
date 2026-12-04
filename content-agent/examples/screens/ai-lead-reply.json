@@ -1,0 +1,9 @@
+{"type":"chat","clock":"11:42 PM","messages":[
+ {"from":"lead","text":"Hi, we're a 60-person IT services firm. Need help scaling our sales team."},
+ {"from":"ai","text":"Thanks for reaching out! Quick 3 questions so we can help properly. What's your annual revenue range?"},
+ {"from":"lead","text":"Around ₹15 crore"},
+ {"from":"ai","text":"Great. Who owns sales today, you or a sales head?"},
+ {"from":"lead","text":"Still me, mostly 😅"},
+ {"from":"ai","text":"That's exactly what we fix. Can I book a 30-min call with our team? Tue 11:00 AM is free."},
+ {"from":"lead","text":"Yes, book it"}
+]}

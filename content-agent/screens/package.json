@@ -1,0 +1,9 @@
+{
+  "name": "muniss-ai-screens",
+  "private": true,
+  "type": "module",
+  "description": "Renders animated, unbranded AI screens (chat, calendar booking, daily report) to MP4",
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
+}
