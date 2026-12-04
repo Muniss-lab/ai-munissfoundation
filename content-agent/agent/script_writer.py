@@ -62,6 +62,9 @@ Stories (honesty rules - never break these):
 
 Script rules:
 - Write in the creator's voice, first person, as spoken aloud. No stage directions in the text.
+- Spoken text is read by a voice clone: write numbers, money and percentages the way they are said
+  ("twelve crore", "forty percent", "two lakh"), never symbols like ₹, %, "Cr" or "L". Use the
+  symbols and digits in on_screen_text instead, where viewers read them.
 - About {words} spoken words in total (roughly {seconds} seconds).
 - Scenes of one to three sentences, each with an expression that fits what is said.
 - Visuals: "avatar" (on camera; use for the hook, the wow moment, the story's key line and the
