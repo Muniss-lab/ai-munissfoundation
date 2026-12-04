@@ -9,6 +9,7 @@
   render <job>              approve the plan: make voice, avatar, B-roll, edit -> final.mp4
   publish <job> [--at ISO]  approve the video: post now, or schedule (e.g. 2026-12-01T09:00:00Z)
         [--next-slot]       schedule at the next free time in your posting calendar
+  looks                     list your HeyGen looks and voices with their IDs
   stats                     fetch views/shares/saves for posted videos; feeds the learning loop
   screen <spec.json> <name> generate an animated AI screen (chat / calendar / report) into assets/screen/
   list                      all jobs and their status
@@ -29,7 +30,7 @@ from .settings import load_settings
 
 def _print_plan(job: Job) -> None:
     p = job.plan
-    print(f"\nJob: {job.id}\nPillar: {job.state.get('pillar')}  |  Angle: {p.angle}\nTitle: {p.title}\n"
+    print(f"\nJob: {job.id}\nLook: {job.state.get('look') or 'default'}\nPillar: {job.state.get('pillar')}  |  Angle: {p.angle}\nTitle: {p.title}\n"
           f"Language: {p.language}  |  ~{p.word_count} words")
     print(f"WOW MOMENT: {p.wow_moment}\nStory: {p.story_source}\nComment keyword: {p.comment_keyword}")
     if p.hook_options:
@@ -64,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
         c.add_argument("brief")
         c.add_argument("--pillar", help="business_coaching or ai_employees (default: keeps the 70/30 mix)")
         c.add_argument("--angle", help="e.g. failure_postmortem, success_breakdown (default: Claude picks)")
+        c.add_argument("--look", help="HeyGen look name from config.yaml avatar.looks")
     i = sub.add_parser("ideas")
     i.add_argument("--count", type=int, default=10)
     i.add_argument("--topic")
@@ -73,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("publish"); p.add_argument("job"); p.add_argument("--at"); p.add_argument("--platforms")
     p.add_argument("--next-slot", action="store_true", help="schedule at the next free time in your calendar")
     sub.add_parser("stats")
+    sub.add_parser("looks", help="list your HeyGen looks and voices with their IDs")
     g = sub.add_parser("screen"); g.add_argument("spec", help="JSON file describing the screen"); g.add_argument("name")
     sub.add_parser("list")
     args = ap.parse_args(argv)
@@ -80,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = load_settings(dry_run=args.dry_run or None)
     try:
         if args.cmd in {"plan", "make"}:
-            job = Job.create(settings, args.brief, args.pillar, args.angle)
+            job = Job.create(settings, args.brief, args.pillar, args.angle, args.look)
             job.make_plan()
             _print_plan(job)
             if args.cmd == "plan":
@@ -108,6 +111,15 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "screen":
             out = screens.generate(json.loads(open(args.spec, encoding="utf-8").read()), args.name, settings)
             print(f"AI screen ready: {out}\nScripts can now use it as screen_asset '{out.name}'.")
+        elif args.cmd == "looks":
+            from .avatar import list_looks_and_voices
+            found = list_looks_and_voices(settings)
+            print("Looks (copy the ones you want into config.yaml -> avatar.looks):")
+            for l in found["looks"]:
+                print(f"  {l['type']:<14} {l['id']:<40} {l['name']}")
+            print("\nVoices (put yours in .env as HEYGEN_VOICE_ID):")
+            for v in found["voices"]:
+                print(f"  {v['id']:<40} {v['name']}  ({v['language']})")
         elif args.cmd == "stats":
             rows = analytics.refresh_all(settings)
             if not rows:

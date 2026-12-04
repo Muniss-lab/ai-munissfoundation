@@ -120,3 +120,16 @@ publishing:
   timezone: Asia/Kolkata
   post_times: ["08:30", "13:00", "20:30"]
   post_days: [mon, tue, wed, thu, fri, sat]
+
+# Your HeyGen avatar looks. Run `python -m agent looks` to list their IDs, then fill these in.
+# type: "avatar" for a video-trained avatar (your verified main look), "talking_photo" for
+# photo-based looks. Use one with --look <name>, or turn on rotate_looks for variety.
+avatar:
+  default_look: ""            # e.g. armchair
+  rotate_looks: false
+  looks: {}
+  #  armchair:      {id: "...", type: avatar}          # verified main look (most realistic)
+  #  blue_hoodie:   {id: "...", type: talking_photo}
+  #  black_hoodie:  {id: "...", type: talking_photo}
+  #  grey_zip:      {id: "...", type: talking_photo}
+  #  studio_host:   {id: "...", type: talking_photo}

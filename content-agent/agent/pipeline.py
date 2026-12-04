@@ -28,7 +28,7 @@ class Job:
     # --- persistence ---------------------------------------------------------
     @classmethod
     def create(cls, settings: Settings, brief: str, pillar: str | None = None,
-               angle: str | None = None) -> "Job":
+               angle: str | None = None, look: str | None = None) -> "Job":
         if pillar and settings.pillars and pillar not in settings.pillars:
             raise RuntimeError(f"Unknown pillar '{pillar}'. Choose from: {', '.join(settings.pillars)}")
         pillar = pillar or choose_pillar(settings)
@@ -37,6 +37,7 @@ class Job:
         job = cls(settings, job_id)
         job.dir.mkdir(parents=True)
         job.state = {"id": job_id, "brief": brief, "pillar": pillar, "angle": angle,
+                     "look": look or choose_look(settings),
                      "status": "new", "history": []}
         job.save("created")
         return job
@@ -91,7 +92,7 @@ class Job:
             audio = None
             if self.settings.voice_provider == "elevenlabs":
                 audio = voice.synthesize_scenes(plan, self.settings, work / "audio")
-            clips = avatar.render_scenes(plan, self.settings, work / "avatar", audio)
+            clips = avatar.render_scenes(plan, self.settings, work / "avatar", audio, self.state.get("look"))
             final = editor.edit_video(plan, self.settings, work, clips, audio)
         except Exception as e:
             self.state["status"] = "render_failed"
@@ -136,6 +137,20 @@ def choose_pillar(settings: Settings) -> str | None:
     total = sum(counts.values()) + 1  # including the video being created now
     # Deficit = how many videos this pillar is short of its share after one more video.
     return max(pillars, key=lambda p: float(pillars[p].get("share", 0)) * total - counts[p])
+
+
+def choose_look(settings: Settings) -> str | None:
+    """With avatar.rotate_looks on, use the look that has appeared in the fewest videos (variety)."""
+    cfg = settings.raw.get("avatar", {})
+    looks = list((cfg.get("looks") or {}).keys())
+    if not looks or not cfg.get("rotate_looks"):
+        return None
+    used = {name: 0 for name in looks}
+    for f in settings.jobs_dir.glob("*/job.json"):
+        name = json.loads(f.read_text()).get("look")
+        if name in used:
+            used[name] += 1
+    return min(looks, key=lambda n: (used[n], looks.index(n)))
 
 
 def pillar_mix(settings: Settings) -> dict[str, int]:

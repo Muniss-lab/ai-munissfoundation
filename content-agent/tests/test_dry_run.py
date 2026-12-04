@@ -122,3 +122,19 @@ def test_learning_loop_ranks_by_shares_and_saves(tmp_path, monkeypatch):
     assert len(rows) == 4 and rows[0]["score"] >= rows[-1]["score"]
     summary = analytics.performance_summary(settings)
     assert "Best performers" in summary and "Weakest performers" in summary
+
+
+def test_looks_rotate_and_build_the_right_character(tmp_path, monkeypatch):
+    from agent.avatar import character_for, resolve_look
+
+    monkeypatch.setenv("JOBS_DIR", str(tmp_path / "jobs"))
+    settings = load_settings(dry_run=True)
+    settings.raw["avatar"] = {"rotate_looks": True, "looks": {
+        "armchair": {"id": "a1", "type": "avatar"}, "blue_hoodie": {"id": "t1", "type": "talking_photo"}}}
+    looks = [Job.create(settings, f"v{n}").state["look"] for n in range(4)]
+    assert looks == ["armchair", "blue_hoodie", "armchair", "blue_hoodie"]
+    assert Job.create(settings, "x", look="blue_hoodie").state["look"] == "blue_hoodie"
+    assert character_for(resolve_look(settings, "armchair")) == {
+        "type": "avatar", "avatar_id": "a1", "avatar_style": "normal"}
+    assert character_for(resolve_look(settings, "blue_hoodie")) == {
+        "type": "talking_photo", "talking_photo_id": "t1"}

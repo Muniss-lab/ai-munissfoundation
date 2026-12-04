@@ -43,7 +43,7 @@ def _pexels(query: str, settings: Settings, dest: Path, min_seconds: float) -> P
     vertical = settings.video.get("orientation", "vertical") != "horizontal"
     r = requests.get(
         "https://api.pexels.com/videos/search",
-        headers={"Authorization": settings.env("PEXELS_API_KEY")},
+        headers={"Authorization": settings.env("PEXELS_API_KEY", required=False) or "set-by-network-secret"},
         params={"query": query, "per_page": 10, "orientation": "portrait" if vertical else "landscape"},
         timeout=30,
     )
