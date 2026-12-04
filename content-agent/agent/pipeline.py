@@ -109,7 +109,9 @@ class Job:
             raise RuntimeError(f"Job is '{self.state['status']}'; only a finished video can be posted.")
         result = publisher.publish(self.plan, self.dir / "final.mp4", self.settings, self.dir,
                                    platforms, schedule_iso)
-        self.state.update(status="scheduled" if schedule_iso else "published", publish_result=result)
+        self.state.update(status="scheduled" if schedule_iso else "published", publish_result=result,
+                          platforms=platforms or self.settings.platforms, scheduled_for=schedule_iso,
+                          posted_at=schedule_iso or datetime.now(timezone.utc).isoformat(timespec="seconds"))
         self.save("video approved, " + ("scheduled " + schedule_iso if schedule_iso else "posted"))
         return result
 

@@ -10,7 +10,8 @@ creator:
     are scale, owner dependency, delegation, senior hiring, margins and their own time.
     Not beginners, side-hustlers or small traders.
   default_language: "English"          # can be changed per video in the brief
-  call_to_action: "Follow for more, and comment 'AI' to get the free playbook"
+  call_to_action: "Comment the keyword to get the free checklist, and follow for more"
+  comment_keyword_hint: "SCALE"        # example comment-trigger word; Claude picks one per video
   voice_and_tone: "Direct, confident, warm. Speaks like a coach to one person. Short sentences."
   avoid:
     - "Hype or income guarantees"
@@ -95,7 +96,7 @@ style:
 
 video:
   orientation: vertical          # vertical (Reels/Shorts/TikTok) or horizontal (YouTube long-form)
-  target_seconds: 45
+  target_seconds: 40            # 30-45s performs best for Reels/Shorts
   punch_in_zoom: 1.15            # every other talking shot zooms in; 1.0 turns it off
   caption_words: 3               # words per caption flash
   caption_color: "#FFD400"       # bold yellow captions
@@ -114,3 +115,8 @@ publishing:
   platforms: [youtube, instagram, linkedin, facebook]   # also: tiktok, twitter
   require_approval: true         # nothing is posted until you run the publish command
   youtube_visibility: public
+  # Posting calendar for `publish --next-slot`. Start with these common times for Indian business
+  # owners, then change them to the best times your own Instagram/YouTube insights show.
+  timezone: Asia/Kolkata
+  post_times: ["08:30", "13:00", "20:30"]
+  post_days: [mon, tue, wed, thu, fri, sat]

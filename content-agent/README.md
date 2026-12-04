@@ -104,6 +104,27 @@ number, counter-intuitive truth or reversal) and, where possible, a real success
 - `python -m agent ideas --count 10` suggests a batch of ideas across pillars and angles, each
   with its hook and wow moment, plus the command to make it.
 
+**Built for reach.** Short-video platforms push videos that people watch to the end, rewatch,
+share, save and comment on. Every script is written for that:
+
+- 5 hooks written per video (question, shocking number, contrarian claim, story cold-open,
+  warning); the strongest opens the video word for word, and is on screen for viewers on mute.
+- An open loop in the first 5 seconds, closed near the end; something new every 3–5 seconds.
+- A line worth forwarding, a list or number worth saving, and a comment-keyword trigger
+  ("Comment SCALE…") in both the video and the caption. The ending leads back into the start so
+  the video loops.
+- 30–45 second videos by default (`video.target_seconds`).
+- The quality gate also scores **retention** and **shareability**.
+
+**Learning loop.** `python -m agent stats` pulls views, likes, comments, shares and saves for every
+posted video (via Ayrshare) and ranks them, weighting shares and saves highest. From the third
+video with data, every new script and idea is told which hooks, angles and stories worked best
+on *your* audience, and which flopped.
+
+**Posting calendar.** `python -m agent publish <job> --next-slot` schedules the video at the next
+free time in `publishing.post_times` / `post_days` (India time by default). Posting consistently
+matters; replace the starting times with the best times your own Instagram/YouTube insights show.
+
 **Content mix.** `content_pillars` sets what the videos are about: 70% `business_coaching`,
 30% `ai_employees`. If you don't name a pillar, the agent picks the one furthest below its share,
 so the mix stays at 70/30. Choose one yourself with

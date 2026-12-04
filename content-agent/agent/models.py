@@ -48,6 +48,10 @@ class VideoPlan(BaseModel):
     language: str
     angle: str = Field(default="", description="Story angle from the pillar, e.g. failure_postmortem.")
     hook: str = Field(description="First line, written to stop the scroll.")
+    hook_options: list[str] = Field(
+        default_factory=list, description="Alternative hooks considered; `hook` is the strongest.")
+    comment_keyword: str = Field(
+        default="", description="One word viewers comment to get something (drives comments).")
     wow_moment: str = Field(default="", description="The one surprising insight, number or reversal.")
     story_source: str = Field(
         default="none",
@@ -72,12 +76,14 @@ VIDEO_PLAN_SCHEMA: dict = {
     "type": "object",
     "additionalProperties": False,
     "required": ["title", "language", "angle", "hook", "wow_moment", "story_source", "scenes",
-                 "caption", "hashtags", "thumbnail_text"],
+                 "caption", "hashtags", "thumbnail_text", "hook_options", "comment_keyword"],
     "properties": {
         "title": {"type": "string"},
         "language": {"type": "string"},
         "angle": {"type": "string"},
         "hook": {"type": "string"},
+        "hook_options": {"type": "array", "items": {"type": "string"}},
+        "comment_keyword": {"type": "string"},
         "wow_moment": {"type": "string"},
         "story_source": {"type": "string"},
         "scenes": {
@@ -105,7 +111,8 @@ VIDEO_PLAN_SCHEMA: dict = {
 }
 
 
-REVIEW_CRITERIA = ["hook", "wow_moment", "story", "specificity", "audience_fit", "pacing"]
+REVIEW_CRITERIA = ["hook", "wow_moment", "story", "specificity", "audience_fit", "pacing",
+                   "retention", "shareability"]
 
 
 class Review(BaseModel):

@@ -84,3 +84,41 @@ def test_plan_cannot_cite_missing_story():
     with pytest.raises(RuntimeError):
         _check_story_source(plan, [{"id": "real-one"}])
     _check_story_source(plan.model_copy(update={"story_source": "story_bank:real-one"}), [{"id": "real-one"}])
+
+
+def test_next_slot_uses_calendar_and_skips_taken(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+    from agent.schedule import next_slot
+
+    monkeypatch.setenv("JOBS_DIR", str(tmp_path / "jobs"))
+    settings = load_settings(dry_run=True)
+    settings.raw["publishing"].update(timezone="Asia/Kolkata", post_times=["08:30", "20:30"],
+                                      post_days=["mon", "tue", "wed", "thu", "fri", "sat"])
+    now = datetime(2026, 12, 5, 6, 0, tzinfo=timezone.utc)  # Saturday 11:30 IST
+    first = next_slot(settings, now)
+    assert first == "2026-12-05T15:00:00Z"  # Saturday 20:30 IST
+    job = Job.create(settings, "a")
+    job.state["scheduled_for"] = first
+    job.save("test")
+    assert next_slot(settings, now) == "2026-12-07T03:00:00Z"  # skips Sunday -> Monday 08:30 IST
+
+
+def test_learning_loop_ranks_by_shares_and_saves(tmp_path, monkeypatch):
+    from agent import analytics
+
+    monkeypatch.setenv("JOBS_DIR", str(tmp_path / "jobs"))
+    settings = load_settings(dry_run=True)
+    # Ayrshare-style blob with platform-specific field names.
+    found = {}
+    analytics._extract({"analytics": {"viewCount": 900, "likeCount": 40, "shareCount": 12, "saved": 7}}, found)
+    assert found == {"views": 900, "likes": 40, "shares": 12, "saves": 7}
+
+    for n in range(4):
+        job = Job.create(settings, f"video {n}")
+        job.make_plan()
+        job.state.update(status="published", publish_result={"id": f"p{n}"})
+        job.save("posted")
+    rows = analytics.refresh_all(settings)
+    assert len(rows) == 4 and rows[0]["score"] >= rows[-1]["score"]
+    summary = analytics.performance_summary(settings)
+    assert "Best performers" in summary and "Weakest performers" in summary

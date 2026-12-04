@@ -14,6 +14,7 @@ import yaml
 
 from .models import (IDEAS_SCHEMA, REVIEW_CRITERIA, REVIEW_SCHEMA, VIDEO_PLAN_SCHEMA, Expression,
                      Idea, Review, Scene, VideoPlan, Visual)
+from .analytics import performance_summary
 from .settings import ROOT, Settings
 
 MODEL = "claude-opus-5-5"
@@ -32,6 +33,22 @@ The wow moment (most important):
   reversal ("revenue went up the year the owner worked less"). Write it in wow_moment.
 - Tease it in the hook, deliver it within the first 40% of the video, and make the rest prove it.
 - It must surprise an experienced owner doing ₹5 crore+ a year, not a beginner.
+
+Built for reach (short-video platforms rank on watch-through, rewatches, shares, saves, comments):
+- Hooks: write 5 different hooks in hook_options (a painful question, a shocking number, a
+  contrarian claim, a story cold-open, a warning). Put the strongest in hook; scene 1 starts with it
+  word for word. No greeting, no name, no "in this video". Scene 1's on_screen_text restates the
+  hook in at most six words so it works on mute.
+- Open a loop in the first 5 seconds ("the second mistake is the one that cost him ₹2 crore") and
+  close it near the end, so people stay to find out.
+- Something new every 3-5 seconds: a number, a turn in the story, a visual change. Cut every
+  sentence that does not earn its place.
+- Make it worth sharing: one line an owner would forward to a partner or friend ("send this to the
+  founder who still answers every client call").
+- End on the takeaway, then a comment trigger ("Comment {keyword_hint} and I'll send you the
+  checklist"); put that one word in comment_keyword. The last line should lead naturally back
+  into the first, so the video loops.
+- Make it worth saving: a clear numbered list or a number people will want to come back to.
 
 Stories (honesty rules - never break these):
 - Prefer a story from the creator's story bank below. Use only the facts written there; never add
@@ -53,12 +70,16 @@ Script rules:
   the available recordings, set screen_asset to its exact file name). Start and end on "avatar";
   change visual at least every two scenes. Set unused fields to null.
 - on_screen_text: at most six words, or null. Use it for the wow number and each step.
-- caption: social post text. hashtags: no spaces, include #AIgenerated (the video uses an AI avatar).
+- caption: social post text; its first line is a hook, its last line repeats the comment trigger. hashtags: no spaces, include #AIgenerated (the video uses an AI avatar).
 
 Available screen recordings: {screens}
 
 The creator's story bank:
-{stories}"""
+{stories}
+
+What has worked on the creator's own channels so far (learn from the winners' hooks, angles and
+stories; avoid what the weakest ones did):
+{performance}"""
 
 REVIEW_PROMPT = """You are a demanding content strategist for a business coach whose audience is Indian
 owners of service businesses doing ₹5 crore+ revenue and ₹1 crore+ profit a year.
@@ -71,6 +92,9 @@ Score this video plan from 1 to 10 on each criterion, as that audience would fee
 - specificity: real numbers, real situations, nothing generic or obvious.
 - audience_fit: speaks peer-to-peer to experienced owners, not beginners.
 - pacing: short lines, visual changes, nothing that drags.
+- retention: open loop early and closed late, something new every few seconds, ending that loops
+  back to the start; would people watch to the end and rewatch?
+- shareability: is there a line an owner would forward, a reason to save, a clear comment trigger?
 
 Be strict: 8 means genuinely strong. Give concrete, specific fixes for anything below 9."""
 
@@ -148,6 +172,8 @@ def write_plan(brief: str, settings: Settings, feedback: str | None = None,
         screens=", ".join(screens) if screens else "none (do not use the screen visual)",
         stories=yaml.safe_dump(stories, allow_unicode=True, sort_keys=False) if stories
         else "(empty - use a public case or a clearly labelled hypothetical)",
+        performance=performance_summary(settings),
+        keyword_hint=settings.creator.get("comment_keyword_hint", "SCALE"),
     )
     user = f"Brief:\n{brief}\n\nLanguage: {settings.creator.get('default_language', 'English')}"
     user += _pillar_text(settings, pillar, angle)
@@ -183,7 +209,8 @@ def suggest_ideas(settings: Settings, count: int, pillar_counts: dict[str, int],
     system = WRITER_PROMPT.split("Script rules:")[0].format(
         creator=json.dumps(settings.creator, ensure_ascii=False, indent=2),
         style="\n".join(f"- {s}" for s in _style_rules(settings)) or "- (none given)",
-    )
+        keyword_hint=settings.creator.get("comment_keyword_hint", "SCALE"),
+    ) + "\n\nWhat has worked on the creator's channels so far:\n" + performance_summary(settings)
     user = (f"Suggest {count} video ideas. Split them across pillars by these shares and spread the "
             f"angles; include both success and failure stories. Each must have a real wow moment.\n\n"
             f"Pillars:\n{yaml.safe_dump(pillars, allow_unicode=True, sort_keys=False)}\n"
@@ -245,6 +272,9 @@ def _dry_run_plan(brief: str, settings: Settings, angle: str | None = None) -> V
         language=settings.creator.get("default_language", "English"),
         angle=angle or "success_breakdown",
         hook=scenes[0].text,
+        hook_options=[scenes[0].text, "Your ₹8 crore business has a ceiling. It's you.",
+                      "I watched an owner work less and grow 40%. Here's how."],
+        comment_keyword="SCALE",
         wow_moment="Revenue went up 40% in the year the owner worked fewer hours.",
         story_source="hypothetical",
         scenes=scenes,

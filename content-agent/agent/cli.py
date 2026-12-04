@@ -8,6 +8,8 @@
   show <job>                print the plan
   render <job>              approve the plan: make voice, avatar, B-roll, edit -> final.mp4
   publish <job> [--at ISO]  approve the video: post now, or schedule (e.g. 2026-12-01T09:00:00Z)
+        [--next-slot]       schedule at the next free time in your posting calendar
+  stats                     fetch views/shares/saves for posted videos; feeds the learning loop
   list                      all jobs and their status
   make "brief"              plan + render in one go (still stops before posting)
 
@@ -19,7 +21,7 @@ import argparse
 import json
 import sys
 
-from . import script_writer
+from . import analytics, schedule, script_writer
 from .pipeline import Job, list_jobs, pillar_mix
 from .settings import load_settings
 
@@ -28,7 +30,11 @@ def _print_plan(job: Job) -> None:
     p = job.plan
     print(f"\nJob: {job.id}\nPillar: {job.state.get('pillar')}  |  Angle: {p.angle}\nTitle: {p.title}\n"
           f"Language: {p.language}  |  ~{p.word_count} words")
-    print(f"WOW MOMENT: {p.wow_moment}\nStory: {p.story_source}")
+    print(f"WOW MOMENT: {p.wow_moment}\nStory: {p.story_source}\nComment keyword: {p.comment_keyword}")
+    if p.hook_options:
+        print("Hooks considered (first line uses the best):")
+        for h in p.hook_options:
+            print(f"   {'*' if h.strip() == p.hook.strip() else '-'} {h}")
     if p.story_source.startswith("public_case"):
         print("  ! Public case: fact-check the details before publishing.")
     elif p.story_source == "hypothetical":
@@ -64,6 +70,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("show").add_argument("job")
     sub.add_parser("render").add_argument("job")
     p = sub.add_parser("publish"); p.add_argument("job"); p.add_argument("--at"); p.add_argument("--platforms")
+    p.add_argument("--next-slot", action="store_true", help="schedule at the next free time in your calendar")
+    sub.add_parser("stats")
     sub.add_parser("list")
     args = ap.parse_args(argv)
 
@@ -91,7 +99,20 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "publish":
             job = Job(settings, args.job)
             platforms = args.platforms.split(",") if args.platforms else None
-            print(json.dumps(job.publish(platforms, args.at), indent=2))
+            at = schedule.next_slot(settings) if args.next_slot else args.at
+            if at:
+                print(f"Scheduling for {at} (UTC)")
+            print(json.dumps(job.publish(platforms, at), indent=2))
+        elif args.cmd == "stats":
+            rows = analytics.refresh_all(settings)
+            if not rows:
+                print("No posted videos with stats yet.")
+            for n, r in enumerate(rows, 1):
+                t = r["total"]
+                print(f"{n:>2}. score {r['score']:>9,.0f} | views {t['views']:>7,} shares {t['shares']:>5,} "
+                      f"saves {t['saves']:>5,} comments {t['comments']:>5,} | [{r['pillar']}/{r['angle']}] {r['title']}")
+            if rows:
+                print("\nNew scripts now learn from the top and bottom of this list.")
         elif args.cmd == "ideas":
             ideas = script_writer.suggest_ideas(settings, args.count, pillar_mix(settings), args.topic)
             for n, idea in enumerate(ideas, 1):
