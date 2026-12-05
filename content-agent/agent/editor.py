@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .broll import fetch_broll
-from .media import duration, run_ffmpeg
+from .media import duration, run_ffmpeg, size
 from .models import Scene, VideoPlan, Visual
 from .settings import Settings
 
@@ -65,7 +65,15 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
         broll = fetch_broll(scene.broll_query or scene.text[:40], settings,
                             work / f"broll_{i:02d}.mp4", d)
         inputs = ["-stream_loop", "-1", "-i", str(broll), "-i", str(voice)]
-        graph = f"[0:v]{fill}{headline}[v]"
+        bw, bh = size(broll)
+        if bw / bh > 1.2 * W / H:
+            # A wide clip in a tall frame: cropping would cut out the action (e.g. a handshake), so show
+            # the whole clip, a little enlarged, over a blurred, darkened copy of itself.
+            fit = f"scale={int(W * 1.25)}:-2,crop={W}:ih"
+            graph = (f"[0:v]split[a][b];[a]{fill},boxblur=30:2,eq=brightness=-0.15[bg];"
+                     f"[b]{fit}[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1{headline}[v]")
+        else:
+            graph = f"[0:v]{fill}{headline}[v]"
         amap = "1:a"
     else:  # screen recording + you in a corner bubble
         screen = settings.assets_dir / "screen" / scene.screen_asset

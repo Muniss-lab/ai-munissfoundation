@@ -30,6 +30,16 @@ def duration(path: Path) -> float:
     return float(json.loads(out)["format"]["duration"])
 
 
+def size(path: Path) -> tuple[int, int]:
+    """Width and height of a video's first video stream."""
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+         "-of", "json", str(path)], capture_output=True, text=True, check=True,
+    ).stdout
+    s = json.loads(out)["streams"][0]
+    return int(s["width"]), int(s["height"])
+
+
 def download(url: str, dest: Path, headers: dict | None = None) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     with requests.get(url, headers=headers, stream=True, timeout=120) as r:

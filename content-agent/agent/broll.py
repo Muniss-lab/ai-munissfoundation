@@ -62,7 +62,6 @@ def _pexels(query: str, settings: Settings, dest: Path, min_seconds: float) -> P
 
 def _pixabay(query: str, settings: Settings, dest: Path, min_seconds: float) -> Path:
     """Pixabay free video API. It has no orientation filter; the editor crops to fit the frame."""
-    vertical = settings.video.get("orientation", "vertical") != "horizontal"
     r = requests.get(
         "https://pixabay.com/api/videos/",
         params={"key": settings.env("PIXABAY_API_KEY"), "q": query[:100], "per_page": 20,
@@ -77,13 +76,15 @@ def _pixabay(query: str, settings: Settings, dest: Path, min_seconds: float) -> 
     if not hits:
         raise RuntimeError(f"No Pixabay B-roll found for '{query}'. Edit the plan's broll_query.")
 
-    def score(h: dict) -> tuple:
-        v = next((h["videos"][k] for k in ("large", "medium", "small")
-                  if (h["videos"].get(k) or {}).get("url")), {})
-        portrait = (v.get("height") or 0) > (v.get("width") or 0)
-        return (h.get("duration", 0) < min_seconds, portrait != vertical, -h.get("downloads", 0))
+    words = {w.lower() for w in query.split()}
 
-    best = sorted(hits, key=score)[0]["videos"]
+    def score(item: tuple[int, dict]) -> tuple:
+        rank, h = item  # Pixabay returns the most relevant clips first
+        tag_words = {w for t in h.get("tags", "").lower().split(",") for w in t.split()}
+        relevance = len(words & tag_words)  # how many search words the clip is actually tagged with
+        return (-relevance, h.get("duration", 0) < min_seconds, rank)
+
+    best = min(enumerate(hits), key=score)[1]["videos"]
     # Prefer the 1080p "large" file, then smaller ones (some clips have no large version).
     for size in ("large", "medium", "small"):
         url = (best.get(size) or {}).get("url")

@@ -140,14 +140,17 @@ def test_looks_rotate_and_build_the_right_character(tmp_path, monkeypatch):
         "type": "talking_photo", "talking_photo_id": "t1"}
 
 
-def test_pixabay_picks_long_enough_clip_in_frame_orientation(tmp_path, monkeypatch):
+def test_pixabay_prefers_tagged_long_clips_in_search_order(tmp_path, monkeypatch):
     from agent import broll
 
+    def clip(url, tags, duration=20, size="large"):
+        return {"duration": duration, "tags": tags, "videos": {size: {"url": url, "width": 1920, "height": 1080}}}
+
     hits = [
-        {"duration": 3, "downloads": 900, "videos": {"large": {"url": "short", "width": 1080, "height": 1920}}},
-        {"duration": 20, "downloads": 10, "videos": {"large": {"url": "landscape", "width": 1920, "height": 1080}}},
-        {"duration": 20, "downloads": 5, "videos": {"large": {"url": "", "width": 0, "height": 0},
-                                                     "medium": {"url": "portrait", "width": 720, "height": 1280}}},
+        clip("moon", "night, moon, sky"),                      # matches one word
+        clip("short", "man, phone, night", duration=3),        # matches all, too short
+        clip("phone", "man, phone, night, city", size="medium"),  # matches all, long; only a medium file
+        clip("later", "man, phone, night"),                    # same, but lower in Pixabay's order
     ]
 
     class Resp:
@@ -157,7 +160,6 @@ def test_pixabay_picks_long_enough_clip_in_frame_orientation(tmp_path, monkeypat
     monkeypatch.setenv("PIXABAY_API_KEY", "test")
     monkeypatch.setattr(broll.requests, "get", lambda *a, **k: Resp())
     monkeypatch.setattr(broll, "download", lambda url, dest: url)
-    settings = load_settings(dry_run=False)
     monkeypatch.setattr(broll, "_local_match", lambda q, s: None)
-    # Long enough beats popular; then the vertical clip beats the landscape one (falls back to "medium").
-    assert broll.fetch_broll("office team", settings, tmp_path / "b.mp4", 10) == "portrait"
+    settings = load_settings(dry_run=False)
+    assert broll.fetch_broll("man phone night", settings, tmp_path / "b.mp4", 10) == "phone"

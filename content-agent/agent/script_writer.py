@@ -68,8 +68,9 @@ Script rules:
 - About {words} spoken words in total (roughly {seconds} seconds).
 - Scenes of one to three sentences, each with an expression that fits what is said.
 - Visuals: "avatar" (on camera; use for the hook, the wow moment, the story's key line and the
-  call to action), "broll" (full-screen cutaway, voice continues; give broll_query 2-4 concrete
-  search words), "screen" (screen recording with the creator in a corner bubble; only with one of
+  call to action), "broll" (full-screen cutaway, voice continues; give broll_query 2-3 plain words
+  naming what a stock clip literally shows: people, objects, places, e.g. "handshake office",
+  "woman phone night", "team meeting"; no abstract ideas like "growth" or "competitor"), "screen" (screen recording with the creator in a corner bubble; only with one of
   the available recordings, set screen_asset to its exact file name). Start and end on "avatar";
   change visual at least every two scenes. Set unused fields to null.
 - on_screen_text: at most six words, or null. Use it for the wow number and each step.
