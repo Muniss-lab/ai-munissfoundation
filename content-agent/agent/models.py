@@ -22,7 +22,7 @@ class Visual(str, Enum):
     """What the viewer sees while this scene's line is spoken. Your voice plays throughout."""
 
     avatar = "avatar"  # you, talking to camera
-    broll = "broll"  # full-screen stock cutaway (Pexels), voice continues
+    broll = "broll"  # full-screen stock cutaway (Pixabay/Pexels), voice continues
     screen = "screen"  # your screen recording full-screen, you in a small corner bubble
 
 

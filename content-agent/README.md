@@ -7,7 +7,7 @@ It is built for fast-paced business-coaching content about using AI.
 ```
 brief ─► Claude writes script + scene plan ─► YOU APPROVE PLAN
       ─► HeyGen avatar (your face) + voice, one clip per scene
-      ─► Pexels / your B-roll + your screen recordings
+      ─► Pixabay or Pexels / your B-roll + your screen recordings
       ─► FFmpeg edit: cutaways, corner bubble, punch-in zooms, headlines, captions, music
       ─► YOU APPROVE VIDEO ─► Ayrshare posts / schedules to all platforms
 ```
@@ -31,7 +31,8 @@ Claude picks the mix; you can change any scene with `revise`.
 | Anthropic | Script and scene planning (Claude) | `ANTHROPIC_API_KEY` |
 | HeyGen | Your avatar from your footage (+ voice clone) | `HEYGEN_API_KEY`, `HEYGEN_AVATAR_ID`, `HEYGEN_VOICE_ID` |
 | ElevenLabs *(optional)* | Higher-quality voice clone | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` |
-| Pexels | Free stock B-roll | `PEXELS_API_KEY` |
+| Pixabay | Free stock B-roll (used first when set) | `PIXABAY_API_KEY` (environment variable; Pixabay takes the key in the URL, so a header secret can't carry it) |
+| Pexels | Free stock B-roll | `PEXELS_API_KEY` or a network secret for `api.pexels.com` |
 | Ayrshare | Posting to YouTube, Instagram, Facebook, LinkedIn, TikTok, X | `AYRSHARE_API_KEY` |
 
 Copy `.env.example` to `.env` and fill it in. `.env` is git-ignored; never commit it.

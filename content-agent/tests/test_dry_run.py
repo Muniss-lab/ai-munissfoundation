@@ -138,3 +138,26 @@ def test_looks_rotate_and_build_the_right_character(tmp_path, monkeypatch):
         "type": "avatar", "avatar_id": "a1", "avatar_style": "normal"}
     assert character_for(resolve_look(settings, "blue_hoodie")) == {
         "type": "talking_photo", "talking_photo_id": "t1"}
+
+
+def test_pixabay_picks_long_enough_clip_in_frame_orientation(tmp_path, monkeypatch):
+    from agent import broll
+
+    hits = [
+        {"duration": 3, "downloads": 900, "videos": {"large": {"url": "short", "width": 1080, "height": 1920}}},
+        {"duration": 20, "downloads": 10, "videos": {"large": {"url": "landscape", "width": 1920, "height": 1080}}},
+        {"duration": 20, "downloads": 5, "videos": {"large": {"url": "", "width": 0, "height": 0},
+                                                     "medium": {"url": "portrait", "width": 720, "height": 1280}}},
+    ]
+
+    class Resp:
+        def raise_for_status(self): pass
+        def json(self): return {"hits": hits}
+
+    monkeypatch.setenv("PIXABAY_API_KEY", "test")
+    monkeypatch.setattr(broll.requests, "get", lambda *a, **k: Resp())
+    monkeypatch.setattr(broll, "download", lambda url, dest: url)
+    settings = load_settings(dry_run=False)
+    monkeypatch.setattr(broll, "_local_match", lambda q, s: None)
+    # Long enough beats popular; then the vertical clip beats the landscape one (falls back to "medium").
+    assert broll.fetch_broll("office team", settings, tmp_path / "b.mp4", 10) == "portrait"

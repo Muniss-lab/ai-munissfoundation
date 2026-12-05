@@ -1,4 +1,4 @@
-"""B-roll: free stock video from Pexels for scenes with visual=broll.
+"""B-roll: free stock video for scenes with visual=broll, from Pixabay (PIXABAY_API_KEY) or Pexels.
 
 Your own B-roll also works: put clips in assets/broll/ and name the file after the search words
 (e.g. assets/broll/library.mp4); a local file whose name matches a query word is used first.
@@ -25,6 +25,8 @@ def fetch_broll(query: str, settings: Settings, dest: Path, min_seconds: float) 
                     "-vf", f"drawtext=text='{label}':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=(h-text_h)/2",
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", str(dest)])
         return dest
+    if settings.env("PIXABAY_API_KEY", required=False):
+        return _pixabay(query, settings, dest, min_seconds)
     return _pexels(query, settings, dest, min_seconds)
 
 
@@ -56,3 +58,35 @@ def _pexels(query: str, settings: Settings, dest: Path, min_seconds: float) -> P
     files = [f for f in videos[0]["video_files"] if f.get("file_type") == "video/mp4"]
     files.sort(key=lambda f: abs((f.get("height") or 0) - (1920 if vertical else 1080)))
     return download(files[0]["link"], dest)
+
+
+def _pixabay(query: str, settings: Settings, dest: Path, min_seconds: float) -> Path:
+    """Pixabay free video API. It has no orientation filter; the editor crops to fit the frame."""
+    vertical = settings.video.get("orientation", "vertical") != "horizontal"
+    r = requests.get(
+        "https://pixabay.com/api/videos/",
+        params={"key": settings.env("PIXABAY_API_KEY"), "q": query[:100], "per_page": 20,
+                "safesearch": "true"},
+        timeout=30,
+    )
+    r.raise_for_status()
+    hits = r.json().get("hits", [])
+    if not hits and len(query.split()) > 2:
+        # Long queries often match nothing; retry with the first two words.
+        return _pixabay(" ".join(query.split()[:2]), settings, dest, min_seconds)
+    if not hits:
+        raise RuntimeError(f"No Pixabay B-roll found for '{query}'. Edit the plan's broll_query.")
+
+    def score(h: dict) -> tuple:
+        v = next((h["videos"][k] for k in ("large", "medium", "small")
+                  if (h["videos"].get(k) or {}).get("url")), {})
+        portrait = (v.get("height") or 0) > (v.get("width") or 0)
+        return (h.get("duration", 0) < min_seconds, portrait != vertical, -h.get("downloads", 0))
+
+    best = sorted(hits, key=score)[0]["videos"]
+    # Prefer the 1080p "large" file, then smaller ones (some clips have no large version).
+    for size in ("large", "medium", "small"):
+        url = (best.get(size) or {}).get("url")
+        if url:
+            return download(url, dest)
+    raise RuntimeError(f"Pixabay returned no downloadable file for '{query}'.")
