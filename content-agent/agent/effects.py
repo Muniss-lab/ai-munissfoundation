@@ -11,6 +11,7 @@ FFmpeg-made sounds instead (they sound cheap; testing only).
 """
 from __future__ import annotations
 
+import math
 import re
 import subprocess
 from pathlib import Path
@@ -105,6 +106,26 @@ SFX_KIT = {
     "alert": "notifications/notification-attention-clear",  # alert banners and ! symbols
     "wrong": "notifications/notification-error-clear",      # ✗ symbols
     "right": "notifications/notification-success-pluck",    # ✓ symbols
+    # cinematic layers (graphics.py stacks these per graphic)
+    "swipe_soft": "swipes/swipe-fast-soft",
+    "rev_short": "reverse-whooshes/reverse-whoosh-short-strong",
+    "rev_long": "reverse-whooshes/reverse-whoosh-long-strong",
+    "slam": "cinematic-hits/cinematic-slam-massive",
+    "braam": "cinematic-hits/cinematic-metal-massive",
+    "thunder": "cinematic-hits/cinematic-thunder-big",
+    "bass_hit": "booms-and-bass/boom-hit-medium",
+    "rumble": "booms-and-bass/bass-rumble-medium",
+    "shimmer": "shimmers/shimmer-short-bright",
+    "appear": "appear-and-vanish/appear-burst",
+    "materialise": "appear-and-vanish/appear-materialise",
+    "marker": "writing-and-drawing/writing-marker-draw",
+    "number_land": "data/data-number-land",
+    "riser1": "risers-and-fallers/riser-1s-strong",
+    "riser4": "risers-and-fallers/riser-4s-strong",
+    "faller": "risers-and-fallers/faller-2s-strong",
+    "sting_min": "logo-stings/sting-minimal-short",
+    "success": "notifications/notification-success-chime",
+    "coin": "money/money-coin-drop",
 }
 
 
@@ -490,33 +511,47 @@ SFX_MIX = {"click": (0.7, 0.5), "whoosh": (0.45, 0.9), "whip": (0.45, 0.6), "swo
            "riser": (0.5, 2.2), "ding": (0.55, 2.5), "typing": (0.3, 9.0), "money": (0.5, 1.5),
            "glitch": (0.4, 0.8), "punch": (0.4, 0.6),
            "countup": (0.45, 1.2), "tick": (0.5, 0.4), "news_hit": (0.75, 2.0), "news_sting": (0.6, 2.0),
-           "ticker": (0.3, 1.2), "alert": (0.5, 1.0), "wrong": (0.5, 0.8), "right": (0.5, 0.8)}
+           "ticker": (0.3, 1.2), "alert": (0.5, 1.0), "wrong": (0.5, 0.8), "right": (0.5, 0.8),
+           "swipe_soft": (0.35, 0.5), "rev_short": (0.4, 0.6), "rev_long": (0.45, 2.2), "slam": (0.7, 2.5),
+           "braam": (0.65, 3.0), "thunder": (0.55, 3.0), "bass_hit": (0.6, 1.5), "rumble": (0.45, 2.5),
+           "shimmer": (0.3, 1.0), "appear": (0.4, 0.8), "materialise": (0.4, 1.0), "marker": (0.35, 0.6),
+           "number_land": (0.5, 0.8), "riser1": (0.45, 1.1), "riser4": (0.4, 4.0), "faller": (0.4, 2.0),
+           "sting_min": (0.45, 1.6), "success": (0.45, 1.2), "coin": (0.45, 1.0)}
+# Big hits get a short cinematic reverb tail.
+REVERB = {"slam", "braam", "thunder", "news_hit", "boom", "impact", "hit", "bass_hit", "punch"}
 
 
-def sfx_mix(events: list[tuple[str, float]], settings: Settings) -> tuple[list[str], str, int] | None:
+def sfx_mix(events: list[tuple], settings: Settings) -> tuple[list[str], str, int] | None:
     """Inputs and an audio filter that mixes the events into one track labelled [sfx]
-    (None when there are no sound files to play)."""
-    events = [e for e in events if sfx_file(e[0], settings)]
+    (None when there are no sound files to play). An event is (name, seconds) or (name, seconds, pan),
+    pan from -1 (left) to 1 (right), e.g. to follow a graphic across the screen."""
+    events = [(e[0], float(e[1]), float(e[2]) if len(e) > 2 else 0.0) for e in events if sfx_file(e[0], settings)]
     if not events:
         return None
-    names = sorted({n for n, _ in events})
+    names = sorted({n for n, _, _ in events})
     inputs, index = [], {}
     for n in names:
         index[n] = len(inputs) // 2
         inputs += ["-i", str(sfx_file(n, settings).resolve())]
     vol = float(config(settings).get("sfx_volume", 0.6))
-    uses = {n: sum(1 for e, _ in events if e == n) for n in names}
+    uses = {n: sum(1 for e, _, _ in events if e == n) for n in names}
     parts, labels, used = [], [], {n: 0 for n in names}
     for n in names:
         outs = "".join(f"[{n}{k}]" for k in range(uses[n]))
-        parts.append(f"[IN{index[n]}]asplit={uses[n]}{outs}" if uses[n] > 1 else f"[IN{index[n]}]anull{outs}")
-    for k, (n, t) in enumerate(events):
+        parts.append(f"[IN{index[n]}]aresample=48000,aformat=channel_layouts=stereo,asplit={uses[n]}{outs}"
+                     if uses[n] > 1 else f"[IN{index[n]}]aresample=48000,aformat=channel_layouts=stereo{outs}")
+    for k, (n, t, pan) in enumerate(events):
         lab = f"{n}{used[n]}"
         used[n] += 1
-        ms = int(t * 1000)
+        ms = int(max(0.0, t) * 1000)
         gain, maxlen = SFX_MIX.get(n, (1.0, 2.5))
-        parts.append(f"[{lab}]atrim=0:{maxlen},afade=t=out:st={max(0, maxlen - 0.3)}:d=0.3,"
-                     f"adelay={ms}|{ms},volume={vol * gain}[e{k}]")
+        verb = ",aecho=0.8:0.6:70|140:0.25|0.15" if n in REVERB else ""
+        p = max(-1.0, min(1.0, pan))
+        left, right = math.cos((p + 1) * math.pi / 4) * math.sqrt(2), math.sin((p + 1) * math.pi / 4) * math.sqrt(2)
+        stereo = f",pan=stereo|c0={left:.3f}*c0|c1={right:.3f}*c1" if abs(p) > 0.05 else ""
+        tail = 0.6 if verb else 0.0
+        parts.append(f"[{lab}]atrim=0:{maxlen},afade=t=out:st={max(0, maxlen - 0.3)}:d=0.3{verb}{stereo},"
+                     f"apad=pad_dur={tail},adelay={ms}|{ms},volume={vol * gain}[e{k}]")
         labels.append(f"[e{k}]")
     parts.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=longest[sfx]")
     return inputs, ";".join(parts), len(names)

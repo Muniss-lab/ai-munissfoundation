@@ -33,10 +33,23 @@ from . import effects
 from .settings import Settings
 
 EMOJI_FONT = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
-SOUND = {"emoji": "pop", "pill": "pop", "stamp": "hit", "counter": "countup", "circle": "zip",
-         "arrow": "swoosh", "burst": "pop", "lower_third": "whoosh", "checklist": "tick",
-         "breaking": ["news_hit", "news_sting", "ticker"], "alert": ["alert", "hit"], "symbol": "pop"}
-SYMBOL_SOUND = {"✓": "right", "✗": "wrong", "!": "alert", "↓": "wrong", "↑": "right"}
+# Layered cinematic sound per graphic: (sound, seconds from the graphic's start). Negative times
+# lead in (a whoosh that arrives as the graphic does).
+SOUND = {
+    "emoji": [("swipe_soft", -0.08), ("pop", 0.0), ("shimmer", 0.12)],
+    "pill": [("swipe_soft", -0.1), ("pop", 0.05)],
+    "stamp": [("rev_short", -0.45), ("slam", 0.0), ("bass_hit", 0.0)],
+    "counter": [("riser1", -0.2), ("countup", 0.0), ("number_land", 0.85), ("coin", 0.9)],
+    "circle": [("marker", 0.0), ("shimmer", 0.35)],
+    "arrow": [("swoosh", -0.05), ("marker", 0.05)],
+    "burst": [("rev_short", -0.4), ("appear", 0.0), ("bass_hit", 0.0), ("shimmer", 0.15)],
+    "lower_third": [("whoosh", -0.1), ("sting_min", 0.1)],
+    "checklist": [("swipe_soft", -0.1), ("tick", 0.15), ("tick", 0.55), ("tick", 0.95), ("success", 1.2)],
+    "breaking": [("rev_long", -1.6), ("news_hit", 0.0), ("braam", 0.0), ("news_sting", 0.03), ("ticker", 0.45)],
+    "alert": [("rev_short", -0.4), ("alert", 0.0), ("bass_hit", 0.0)],
+    "symbol": [("materialise", -0.05), ("pop", 0.0)],
+}
+SYMBOL_SOUND = {"✓": "right", "✗": "wrong", "!": "alert", "↓": "wrong", "↑": "right", "₹": "coin"}
 SYMBOL_COLOUR = {"✓": "emerald", "✗": "red", "!": "red", "↓": "red", "−": "red", "↑": "emerald", "→": "emerald",
                  "+": "emerald"}  # everything else: gold
 SYMBOL_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -392,16 +405,20 @@ def build(items: list[dict], settings: Settings, W: int, H: int, work: Path,
     return inputs, lines, src
 
 
-def sound_events(items: list[dict]) -> list[tuple[str, float]]:
-    """The sounds of each graphic as it appears (an item's own "sound" wins; "sound": "" for silence).
-    A breaking-news banner plays a hit, the news sting and the ticker; ✓ / ✗ / ! symbols play their
-    own success, error and alert sounds."""
+def sound_events(items: list[dict]) -> list[tuple[str, float, float]]:
+    """The layered sounds of each graphic, panned to where it sits on screen (left/right).
+    An item's own "sound" (a name or a list of names, "" for silence) replaces the layers."""
     out = []
     for o in items:
         kind, s = o.get("kind", "emoji"), float(o["start"])
-        snd = o.get("sound", SYMBOL_SOUND.get(o.get("text", ""), SOUND["symbol"]) if kind == "symbol"
-                    else SOUND.get(kind, "pop"))
-        for j, name in enumerate([snd] if isinstance(snd, str) else snd):
-            if name:
-                out.append((name, round(s + (0.0, 0.03, 0.45)[min(j, 2)], 3)))
+        pan = round((float(o.get("x", 0.5)) - 0.5) * 1.4, 2)
+        if "sound" in o:
+            own = o["sound"]
+            layers = [(n, 0.0) for n in ([own] if isinstance(own, str) else own) if n]
+        else:
+            layers = list(SOUND.get(kind, [("pop", 0.0)]))
+            if kind == "symbol" and o.get("text") in SYMBOL_SOUND:
+                layers.append((SYMBOL_SOUND[o["text"]], 0.02))
+        for name, dt in layers:
+            out.append((name, round(max(0.0, s + dt), 3), pan))
     return out

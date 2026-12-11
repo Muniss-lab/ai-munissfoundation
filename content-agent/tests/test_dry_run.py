@@ -195,4 +195,7 @@ def test_motion_graphics_build(tmp_path):
               {"start": 0.2, "end": 1.0, "kind": "circle"}, {"start": 0.2, "end": 1.0, "kind": "arrow"}]
     inputs, lines, out = graphics.build(items, s, 1080, 1920, tmp_path, 1)
     assert inputs.count("-i") == len(items) and len(lines) == 2 * len(items) and out == f"[go{len(items) - 1}]"
-    assert graphics.sound_events(items)[2] == ("hit", 0.1)  # the stamp slams down
+    ev = graphics.sound_events(items)
+    assert ("slam", 0.1, 0.0) in ev and ("rev_short", 0.0, 0.0) in ev  # the stamp: whoosh in, slam down
+    left = graphics.sound_events([{"start": 1.0, "kind": "pop", "x": 0.1, "sound": "pop"}])
+    assert left == [("pop", 1.0, -0.56)]  # panned towards the graphic's side
