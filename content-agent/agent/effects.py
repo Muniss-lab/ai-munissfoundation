@@ -13,16 +13,30 @@ from pathlib import Path
 from .media import run_ffmpeg
 from .settings import Settings
 
+BRAND = {  # Muniss brand: white, emerald green and gold, with a little red
+    "white": "#FFFFFF",
+    "emerald": "#047857",
+    "gold": "#D4AF37",
+    "red": "#C8102E",
+    "dark": "#022C22",   # very dark emerald, behind screens and graphics
+}
+
+# Warning words shown in red in captions (the "little red"): losses, mistakes, stops.
+RED_WORDS = {"stop", "stops", "stopped", "lost", "lose", "losing", "loss", "fail", "failed", "failure",
+             "never", "mistake", "mistakes", "wrong", "competitor", "competitors", "expensive", "stuck",
+             "waste", "wasted", "problem", "dead", "late", "missed", "burnout"}
+
 DEFAULTS = {
     "zoom_punch": 0.10,     # each cut starts this much zoomed in and settles in 0.35 s; 0 turns it off
     "flash": True,          # short white flash on each cut
     "headline_pop": True,   # headlines pop in (grow and settle) instead of just appearing
     "caption_pop": True,    # each caption group pops in
-    "highlight_color": "#FFD400",  # numbers, money and keywords in captions get this colour
+    "highlight_color": BRAND["gold"],  # numbers, money and keywords in captions
+    "warning_color": BRAND["red"],     # loss / mistake words in captions
     "sfx": True,            # whoosh on cuts, pop on headlines, impact on the hook, ding at the end
     "sfx_volume": 0.6,
     "progress_bar": True,   # thin bar at the top that fills as the video plays (keeps people watching)
-    "progress_color": "#FFD400",
+    "progress_color": BRAND["gold"],
 }
 
 SFX = {
@@ -44,6 +58,16 @@ NUMBER_WORDS = {
 
 def config(settings: Settings) -> dict:
     return {**DEFAULTS, **(settings.video.get("effects") or {})}
+
+
+def brand(settings: Settings) -> dict:
+    """Brand colours from config.yaml video.brand, as FFmpeg 0xRRGGBB values."""
+    colours = {**BRAND, **(settings.video.get("brand") or {})}
+    return {k: "0x" + v.lstrip("#") for k, v in colours.items()}
+
+
+def warning(word: str) -> bool:
+    return re.sub(r"[^\w']", "", word).lower() in RED_WORDS
 
 
 # --- video -------------------------------------------------------------------------------------
@@ -73,7 +97,7 @@ def progress_bar(settings: Settings, total: float, W: int) -> tuple[list[str], s
     fx = config(settings)
     if not fx.get("progress_bar") or total <= 0:
         return None
-    colour = fx.get("progress_color", "#FFD400").lstrip("#")
+    colour = fx.get("progress_color", BRAND["gold"]).lstrip("#")
     h = max(6, W // 135)
     return (["-f", "lavfi", "-i", f"color=c=0x{colour}:s={W}x{h}:r=30"],
             f"overlay=x='-W+W*t/{total:.3f}':y=0:shortest=1")
@@ -95,7 +119,8 @@ def ass_captions(chunks: list[tuple[float, float, str]], settings: Settings, W: 
     """Animated subtitles: each word group pops in; emphasis words are coloured."""
     v, fx = settings.video, config(settings)
     base = ass_colour(v.get("caption_color", "#FFFFFF"))
-    hi = ass_colour(fx.get("highlight_color", "#FFD400"))
+    hi = ass_colour(fx.get("highlight_color", BRAND["gold"]))
+    red = ass_colour(fx.get("warning_color", BRAND["red"]))
     font = v.get("caption_font", "DejaVu Sans")
     size = int(H * float(v.get("caption_size", 18)) / 288)  # same visual size as the old SRT captions
     margin = int(H * (0.24 if H > W else 0.10))
@@ -111,8 +136,10 @@ def ass_captions(chunks: list[tuple[float, float, str]], settings: Settings, W: 
     ).format(W=W, H=H)
     lines = []
     for start, end, text in chunks:
-        words = [(r"{\c" + hi + "&}" + w + r"{\c" + base + "&}") if emphasis(w) else w
-                 for w in text.replace("{", "(").replace("}", ")").split()]
+        def paint(w: str) -> str:
+            colour = hi if emphasis(w) else red if warning(w) else None
+            return r"{\c" + colour + "&}" + w + r"{\c" + base + "&}" if colour else w
+        words = [paint(w) for w in text.replace("{", "(").replace("}", ")").split()]
         lines.append(f"Dialogue: 0,{_ass_ts(start)},{_ass_ts(end)},Default,,0,0,0,,{pop}{' '.join(words)}")
     return head + "\n".join(lines) + "\n"
 

@@ -99,6 +99,14 @@ video:
   target_seconds: 40            # 30-45s performs best for Reels/Shorts
   punch_in_zoom: 1.15            # every other talking shot zooms in; 1.0 turns it off
   caption_words: 3               # words per caption flash
+  # Brand colours (Muniss: white, emerald green and gold, with a little red). Headlines sit on
+  # emerald, numbers glow gold, loss/mistake words turn red, your bubble has a gold ring.
+  brand:
+    white: "#FFFFFF"
+    emerald: "#047857"
+    gold: "#D4AF37"
+    red: "#C8102E"
+    dark: "#022C22"
   caption_color: "#FFFFFF"       # bold white captions...
   # Short-form energy effects (each can be turned off):
   effects:
@@ -106,11 +114,12 @@ video:
     flash: true                  # quick white flash on each cut
     headline_pop: true           # headlines pop in
     caption_pop: true            # caption groups pop in
-    highlight_color: "#FFD400"   # ...with numbers, money and KEYWORDS in yellow
+    highlight_color: "#D4AF37"   # ...with numbers, money and KEYWORDS in gold
+    warning_color: "#C8102E"     # ...and loss / mistake words in red
     sfx: true                    # whoosh on cuts, pop on headlines, impact on the hook, ding at the end
     sfx_volume: 0.6              # your own sounds in assets/sfx/ (whoosh.wav, pop.wav...) replace the built-in ones
     progress_bar: true           # thin bar along the top that fills as the video plays
-    progress_color: "#FFD400"
+    progress_color: "#D4AF37"
   caption_size: 18
   caption_font: "DejaVu Sans"
   headline_font_file: "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"

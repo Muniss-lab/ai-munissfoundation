@@ -22,7 +22,10 @@ ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv
 
 
 def edit_video(plan: VideoPlan, settings: Settings, work: Path,
-               avatar_clips: list[Path | None], audio: list[Path] | None) -> Path:
+               avatar_clips: list[Path | None], audio: list[Path] | None,
+               word_times: list[tuple[float, float, str]] | None = None) -> Path:
+    """word_times: (start, end, word) on the final timeline, e.g. from a transcript of your own
+    recording; captions then follow your actual speech instead of being spread evenly."""
     vertical = settings.video.get("orientation", "vertical") != "horizontal"
     W, H = (1080, 1920) if vertical else (1920, 1080)
     seg_dir = work / "segments"
@@ -44,7 +47,9 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
     run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(joined)])
 
     subs = work / "captions.ass"
-    chunks = _caption_chunks(plan, durations, settings.video.get("caption_words", 4))
+    n_words = settings.video.get("caption_words", 4)
+    chunks = (_timed_chunks(word_times, n_words) if word_times
+              else _caption_chunks(plan, durations, n_words))
     subs.write_text(effects.ass_captions(chunks, settings, W, H), encoding="utf-8")
     starts = [sum(durations[:k]) for k in range(len(durations))]
     events = (effects.sfx_events(starts, [bool(s.on_screen_text) for s in plan.scenes], sum(durations))
@@ -100,14 +105,14 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
             # your bubble (bottom), so nothing covers what the screen is showing.
             bw, bh, by = int(W * 0.9) // 2 * 2, int(H * 0.52) // 2 * 2, int(H * 0.165)
             screen_graph = (f"[0:v]{speed}scale={bw}:{bh}:force_original_aspect_ratio=decrease,"
-                            f"pad={W}:{H}:(ow-iw)/2:{by}+({bh}-ih)/2:color=0x0b1220,setsar=1[bg];")
+                            f"pad={W}:{H}:(ow-iw)/2:{by}+({bh}-ih)/2:color={effects.brand(settings)['dark']},setsar=1[bg];")
         else:
             screen_graph = (f"[0:v]{speed}scale={W}:{H}:force_original_aspect_ratio=decrease,"
-                            f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x111111,setsar=1[bg];")
+                            f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color={effects.brand(settings)['dark']},setsar=1[bg];")
         graph = (
             screen_graph +
             f"[1:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-            f"crop={side}:{side}:{cx}:{cy},scale={b}:{b},pad={b + 12}:{b + 12}:6:6:color=white[me];"
+            f"crop={side}:{side}:{cx}:{cy},scale={b}:{b},pad={b + 12}:{b + 12}:6:6:color={effects.brand(settings)['gold']}[me];"
             # bottom-right, below the captions and clear of the headline at the top
             f"[bg][me]overlay=W-w-40:H-h-60{entry}{headline}[v]"
         )
@@ -128,7 +133,21 @@ def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settin
     size = int(min(W * 0.06, W * 0.9 / max(1, len(scene.on_screen_text) * 0.6)))
     # expansion=none: show "%" literally (otherwise "40%" is parsed as a format code and dropped).
     return (f",drawtext=fontfile={font}:textfile={f.resolve()}:expansion=none:fontcolor=white:fontsize={effects.headline_size(size, settings)}"
-            f":box=1:boxcolor=black@0.55:boxborderw={size // 3}:x=(w-text_w)/2:y=h*0.14")
+            f":box=1:boxcolor={effects.brand(settings)['emerald']}@0.92:boxborderw={size // 3}:x=(w-text_w)/2:y=h*0.14")
+
+
+def _timed_chunks(words: list[tuple[float, float, str]], per: int) -> list[tuple[float, float, str]]:
+    """Group timed words into captions: at most `per` words, breaking at pauses and sentence ends."""
+    out, group = [], []
+    for k, (start, end, w) in enumerate(words):
+        group.append((start, end, w))
+        nxt = words[k + 1][0] if k + 1 < len(words) else None
+        if (len(group) >= per or nxt is None or nxt - end > 0.35 or w[-1:] in ".,?!"):
+            out.append((group[0][0], max(group[-1][1], group[0][0] + 0.3), " ".join(x[2] for x in group)))
+            group = []
+    # Each caption stays until the next one starts (no flicker in short gaps).
+    return [(s, max(e, out[i + 1][0]) if i + 1 < len(out) and out[i + 1][0] - e < 0.6 else e, t)
+            for i, (s, e, t) in enumerate(out)]
 
 
 def _caption_chunks(plan: VideoPlan, durations: list[float], words_per_caption: int
