@@ -99,7 +99,18 @@ video:
   target_seconds: 40            # 30-45s performs best for Reels/Shorts
   punch_in_zoom: 1.15            # every other talking shot zooms in; 1.0 turns it off
   caption_words: 3               # words per caption flash
-  caption_color: "#FFD400"       # bold yellow captions
+  caption_color: "#FFFFFF"       # bold white captions...
+  # Short-form energy effects (each can be turned off):
+  effects:
+    zoom_punch: 0.10             # every cut starts zoomed in and settles; 0 = off
+    flash: true                  # quick white flash on each cut
+    headline_pop: true           # headlines pop in
+    caption_pop: true            # caption groups pop in
+    highlight_color: "#FFD400"   # ...with numbers, money and KEYWORDS in yellow
+    sfx: true                    # whoosh on cuts, pop on headlines, impact on the hook, ding at the end
+    sfx_volume: 0.6              # your own sounds in assets/sfx/ (whoosh.wav, pop.wav...) replace the built-in ones
+    progress_bar: true           # thin bar along the top that fills as the video plays
+    progress_color: "#FFD400"
   caption_size: 18
   caption_font: "DejaVu Sans"
   headline_font_file: "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"

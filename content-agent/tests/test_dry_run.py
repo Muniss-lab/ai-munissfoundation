@@ -163,3 +163,13 @@ def test_pixabay_prefers_tagged_long_clips_in_search_order(tmp_path, monkeypatch
     monkeypatch.setattr(broll, "_local_match", lambda q, s: None)
     settings = load_settings(dry_run=False)
     assert broll.fetch_broll("man phone night", settings, tmp_path / "b.mp4", 10) == "phone"
+
+
+def test_effects_highlight_and_sound_timing():
+    from agent import effects
+
+    assert effects.emphasis("₹12") and effects.emphasis("crore,") and effects.emphasis("HOLIDAY")
+    assert not effects.emphasis("business") and not effects.emphasis("I")
+    events = effects.sfx_events([0.0, 3.0, 7.0], [True, False, True], 10.0)
+    assert ("impact", 0.0) in events and ("whoosh", 2.75) in events and ("pop", 7.05) in events
+    assert events[-1] == ("ding", 8.8)

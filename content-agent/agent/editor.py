@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from . import effects
 from .broll import fetch_broll
 from .media import duration, run_ffmpeg, size
 from .models import Scene, VideoPlan, Visual
@@ -42,10 +43,14 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
     concat_list.write_text("".join(f"file '{p.resolve()}'\n" for p in segments))
     run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(joined)])
 
-    srt = work / "captions.srt"
-    srt.write_text(_captions(plan, durations, settings.video.get("caption_words", 4)))
+    subs = work / "captions.ass"
+    chunks = _caption_chunks(plan, durations, settings.video.get("caption_words", 4))
+    subs.write_text(effects.ass_captions(chunks, settings, W, H), encoding="utf-8")
+    starts = [sum(durations[:k]) for k in range(len(durations))]
+    events = (effects.sfx_events(starts, [bool(s.on_screen_text) for s in plan.scenes], sum(durations))
+              if effects.config(settings).get("sfx") else [])
     final = work / "final.mp4"
-    _finish(joined, srt, final, settings, vertical)
+    _finish(joined, subs, final, settings, W, sum(durations), events)
     return final
 
 
@@ -53,13 +58,14 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
                    W: int, H: int, settings: Settings, work: Path, i: int) -> None:
     fill = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
     headline = _headline(scene, work, i, W, H, settings)
+    entry = effects.entry(settings, W, H)  # zoom punch + flash at the start of every cut
 
     if scene.visual == Visual.avatar or (scene.visual == Visual.screen and not scene.screen_asset):
         inputs = ["-i", str(clip)]
         # Fast-paced style: every other talking shot is a tighter "punch-in" framing.
         zoom = float(settings.video.get("punch_in_zoom", 1.0))
         punch = f",crop=iw/{zoom}:ih/{zoom},scale={W}:{H}" if zoom > 1 and i % 2 == 1 else ""
-        graph = f"[0:v]{fill}{punch}{headline}[v]"
+        graph = f"[0:v]{fill}{punch}{entry}{headline}[v]"
         amap = "0:a"
     elif scene.visual == Visual.broll:
         broll = fetch_broll(scene.broll_query or scene.text[:40], settings,
@@ -71,9 +77,9 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
             # the whole clip, a little enlarged, over a blurred, darkened copy of itself.
             fit = f"scale={int(W * 1.25)}:-2,crop={W}:ih"
             graph = (f"[0:v]split[a][b];[a]{fill},boxblur=30:2,eq=brightness=-0.15[bg];"
-                     f"[b]{fit}[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1{headline}[v]")
+                     f"[b]{fit}[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1{entry}{headline}[v]")
         else:
-            graph = f"[0:v]{fill}{headline}[v]"
+            graph = f"[0:v]{fill}{entry}{headline}[v]"
         amap = "1:a"
     else:  # screen recording + you in a corner bubble
         screen = settings.assets_dir / "screen" / scene.screen_asset
@@ -103,7 +109,7 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
             f"[1:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
             f"crop={side}:{side}:{cx}:{cy},scale={b}:{b},pad={b + 12}:{b + 12}:6:6:color=white[me];"
             # bottom-right, below the captions and clear of the headline at the top
-            f"[bg][me]overlay=W-w-40:H-h-60{headline}[v]"
+            f"[bg][me]overlay=W-w-40:H-h-60{entry}{headline}[v]"
         )
         amap = "1:a"
 
@@ -121,54 +127,60 @@ def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settin
     # Shrink long headlines so they stay inside the frame.
     size = int(min(W * 0.06, W * 0.9 / max(1, len(scene.on_screen_text) * 0.6)))
     # expansion=none: show "%" literally (otherwise "40%" is parsed as a format code and dropped).
-    return (f",drawtext=fontfile={font}:textfile={f.resolve()}:expansion=none:fontcolor=white:fontsize={size}"
+    return (f",drawtext=fontfile={font}:textfile={f.resolve()}:expansion=none:fontcolor=white:fontsize={effects.headline_size(size, settings)}"
             f":box=1:boxcolor=black@0.55:boxborderw={size // 3}:x=(w-text_w)/2:y=h*0.14")
 
 
-def _captions(plan: VideoPlan, durations: list[float], words_per_caption: int) -> str:
-    """Short word-group captions, timed proportionally within each scene."""
-    lines, t, n = [], 0.0, 1
+def _caption_chunks(plan: VideoPlan, durations: list[float], words_per_caption: int
+                    ) -> list[tuple[float, float, str]]:
+    """Short word groups, timed proportionally within each scene."""
+    out, t = [], 0.0
     for scene, d in zip(plan.scenes, durations):
         words = scene.text.split()
-        chunks = [words[k:k + words_per_caption] for k in range(0, len(words), words_per_caption)]
         start = t
-        for chunk in chunks:
+        for k in range(0, len(words), words_per_caption):
+            chunk = words[k:k + words_per_caption]
             end = start + d * len(chunk) / max(1, len(words))
-            lines.append(f"{n}\n{_ts(start)} --> {_ts(end)}\n{' '.join(chunk)}\n")
-            n, start = n + 1, end
+            out.append((start, end, " ".join(chunk)))
+            start = end
         t += d
-    return "\n".join(lines)
+    return out
 
 
-def _ts(s: float) -> str:
-    ms = int(round(s * 1000))
-    h, ms = divmod(ms, 3_600_000)
-    m, ms = divmod(ms, 60_000)
-    sec, ms = divmod(ms, 1000)
-    return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
+def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, total: float,
+            sfx_events: list[tuple[str, float]]) -> None:
+    """Burn in captions, add the progress bar, and mix voice + music + sound effects."""
+    inputs = ["-i", joined.name]
+    vchain = f"[0:v]subtitles={subs.name}"
+    bar = effects.progress_bar(settings, total, W)
+    graph = []
+    if bar:
+        inputs += bar[0]
+        graph.append(f"{vchain}[sv]")
+        graph.append(f"[sv][1:v]{bar[1]}[v]")
+    else:
+        graph.append(f"{vchain}[v]")
 
-
-def _ass_colour(hex_rgb: str) -> str:
-    """'#FFD400' -> '&H0000D4FF' (subtitle colours are written blue-green-red)."""
-    h = hex_rgb.lstrip("#")
-    return f"&H00{h[4:6]}{h[2:4]}{h[0:2]}".upper()
-
-
-def _finish(joined: Path, srt: Path, final: Path, settings: Settings, vertical: bool) -> None:
-    colour = _ass_colour(settings.video.get("caption_color", "#FFFFFF"))
-    size = settings.video.get("caption_size", 16)
-    font = settings.video.get("caption_font", "DejaVu Sans")
-    style = (f"FontName={font},Bold=1,FontSize={size},PrimaryColour={colour},OutlineColour=&H00000000,"
-             f"BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV={70 if vertical else 30}")
-    vf = f"subtitles={srt.name}:force_style='{style}'"
+    mixes = ["[0:a]"]
     music = settings.video.get("music")
     music_path = (settings.assets_dir / "music" / music) if music else None
     if music_path and music_path.exists():
-        vol = settings.video.get("music_volume", 0.12)
-        args = ["-i", joined.name, "-stream_loop", "-1", "-i", str(music_path.resolve()),
-                "-filter_complex",
-                f"[0:v]{vf}[v];[1:a]volume={vol}[m];[0:a][m]amix=inputs=2:duration=first:normalize=0[a]",
-                "-map", "[v]", "-map", "[a]"]
+        idx = inputs.count("-i")
+        inputs += ["-stream_loop", "-1", "-i", str(music_path.resolve())]
+        graph.append(f"[{idx}:a]volume={settings.video.get('music_volume', 0.12)}[m]")
+        mixes.append("[m]")
+    if sfx_events:
+        idx = inputs.count("-i")
+        sfx_in, sfx_graph, n = effects.sfx_mix(sfx_events, settings)
+        for k in range(n):
+            sfx_graph = sfx_graph.replace(f"[IN{k}]", f"[{idx + k}:a]")
+        inputs += sfx_in
+        graph.append(sfx_graph)
+        mixes.append("[sfx]")
+    if len(mixes) > 1:
+        graph.append(f"{''.join(mixes)}amix=inputs={len(mixes)}:duration=first:normalize=0[a]")
+        amap = "[a]"
     else:
-        args = ["-i", joined.name, "-vf", vf, "-map", "0:v", "-map", "0:a"]
-    run_ffmpeg([*args, *ENCODE, "-movflags", "+faststart", final.name], cwd=joined.parent)
+        amap = "0:a"
+    run_ffmpeg([*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-map", amap,
+                *ENCODE, "-t", f"{total:.3f}", "-movflags", "+faststart", final.name], cwd=joined.parent)
