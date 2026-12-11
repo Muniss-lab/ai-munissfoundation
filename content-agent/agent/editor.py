@@ -23,6 +23,11 @@ ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv
           "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"]
 
 
+# Segments keep uncompressed sound, so each one's sound is exactly as long as its picture (AAC adds
+# padding that shifts every later cut by a few milliseconds).
+SEGMENT_ENCODE = [*ENCODE[:ENCODE.index("-c:a")], "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2"]
+
+
 def edit_video(plan: VideoPlan, settings: Settings, work: Path,
                avatar_clips: list[Path | None], audio: list[Path] | None,
                word_times: list[tuple[float, float, str]] | None = None,
@@ -41,16 +46,19 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
     for i, scene in enumerate(plan.scenes):
         clip = avatar_clips[i]
         voice = clip if clip is not None else audio[i]  # audio source for this scene
-        d = duration(voice)
-        seg = seg_dir / f"seg_{i:02d}.mp4"
+        d = frame_exact(duration(voice))
+        seg = seg_dir / f"seg_{i:02d}.mkv"  # PCM sound: no AAC padding, exact length
         _build_segment(scene, clip, voice, d, seg, W, H, settings, work, i)
         segments.append(seg)
         durations.append(d)
 
     joined = work / "joined.mp4"
-    concat_list = work / "segments.txt"
-    concat_list.write_text("".join(f"file '{p.resolve()}'\n" for p in segments))
-    run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(joined)])
+    # Join with the concat filter (not stream copy): each segment's sound and picture are exactly the
+    # same length, so the voice can't drift away from the lips over many cuts.
+    inputs = [x for p in segments for x in ("-i", str(p))]
+    pairs = "".join(f"[{k}:v][{k}:a]" for k in range(len(segments)))
+    run_ffmpeg([*inputs, "-filter_complex", f"{pairs}concat=n={len(segments)}:v=1:a=1[v][a]",
+                "-map", "[v]", "-map", "[a]", *ENCODE, str(joined)])
 
     subs = work / "captions.ass"
     n_words = settings.video.get("caption_words", 4)
@@ -70,9 +78,20 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
     events += [(n, float(at)) for n, at in (extra_sfx or [])]
     final = work / "final.mp4"
     graphics = motion.overlay_filters(overlays or [], settings, W, H, work)
+    if word_times and effects.config(settings).get("word_punch"):
+        # snap-zoom on key words in the talking shots, each with a light impact
+        spans = [(starts[k], starts[k] + durations[k]) for k, s in enumerate(plan.scenes) if _kind(s) == "avatar"]
+        punches = effects.word_punches(word_times, spans)
+        graphics = effects.punch_filter(punches, spans, W, H) + graphics
+        events += [("punch", t) for t in punches]
     footer = motion.footer_filters(settings, W, H, work)
     _finish(joined, subs, final, settings, W, sum(durations), events, graphics, starts[1:], footer)
     return final
+
+
+def frame_exact(seconds: float, fps: int = 30) -> float:
+    """A length rounded to whole video frames, so sound and picture can be cut to exactly the same length."""
+    return round(seconds * fps) / fps
 
 
 def _background(scene: Scene, settings: Settings) -> Path:
@@ -119,7 +138,7 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
     light = bool(scene.background) and motion.is_light(_background(scene, settings))
     headline = _headline(scene, work, i, W, H, settings, light)
     # zoom punch / flash (louder style) and the zoom-blur transition at both ends of every cut
-    entry = effects.entry(settings, W, H) + effects.transition(settings, d, W, H)
+    entry = effects.entry(settings, W, H) + effects.transition(settings, d, W, H, i)
     grade = effects.grade(settings)
 
     if scene.visual == Visual.avatar and scene.background and clip is not None:
@@ -187,8 +206,12 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
         )
         amap = "1:a"
 
+    frames = round(d * 30)
+    # Exactly `frames` frames of picture and frames/30 s of sound: the sound keeps its own start
+    # offset (padded with silence, never shifted) and is padded or trimmed at the end to match.
     run_ffmpeg([*inputs, "-filter_complex", graph, "-map", "[v]", "-map", amap,
-                "-t", f"{d:.3f}", *ENCODE, str(out)])
+                "-frames:v", str(frames), "-af", f"aresample=async=1:first_pts=0,apad,atrim=end={frames / 30:.6f}",
+                *SEGMENT_ENCODE, str(out)])
 
 
 def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settings,

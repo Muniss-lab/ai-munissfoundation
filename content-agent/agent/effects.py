@@ -54,6 +54,7 @@ DEFAULTS = {
     "transition": "zoomblur",  # every cut: zoom + motion blur + light flash ("zoomblur") or "none"
     "shake": True,          # camera shake when a big number / ring scene lands
     "glow_color": BRAND["gold"],  # outline glow around you when you are cut out over a background
+    "word_punch": True,     # snap-zoom in on key words (numbers, money, KEYWORDS) while you talk
     "light_leak": True,     # warm orange/pink light wash across every cut, like film light leaks
     "footer_text": "",      # brand bar along the bottom, e.g. "Authored by <your name>"; empty = no bar
     "footer_right": "",     # right-hand text in the bar, e.g. your company name
@@ -92,6 +93,7 @@ SFX_KIT = {
     "typing": "keyboard/keyboard-typing-quick-medium",      # lists and screens
     "money": "money/money-register",
     "glitch": "digital/digital-glitch-clear",
+    "punch": "impacts/impact-light-firm",                   # zoom punch on a key word
 }
 
 
@@ -192,17 +194,90 @@ def grade(settings: Settings) -> str:
             "vignette=PI/5,noise=alls=5:allf=t")
 
 
-def transition(settings: Settings, d: float, W: int, H: int) -> str:
-    """Zoom-blur transition built into each segment (comma-prefixed): it starts pushed in, blurred and
-    bright, and settles in 0.2 s; it ends by pushing in again with blur. Two segments back to back read
-    as one fast 'whip' between shots. The timeline does not change, so captions stay in sync."""
-    if config(settings).get("transition") != "zoomblur" or d < 0.8:
+# Cut styles, rotated so the edit never repeats the same move twice in a row, and the sound that
+# goes with each.
+TRANSITIONS = ["zoomblur", "whip", "flash", "zoomblur", "glitch", "whip"]
+TRANSITION_SOUND = {"zoomblur": "whoosh", "whip": "whip", "flash": "swoosh", "glitch": "glitch"}
+
+
+def transition_style(i: int) -> str:
+    """The cut style into segment i."""
+    return TRANSITIONS[i % len(TRANSITIONS)]
+
+
+def transition(settings: Settings, d: float, W: int, H: int, i: int = 0) -> str:
+    """The cut into segment i and the cut out of it, built into the segment (comma-prefixed filters),
+    so the timeline does not change and captions stay in sync. Styles:
+      zoomblur  pushed in, blurred and bright, settling in 0.2 s
+      whip      fast sideways whip pan with motion blur
+      flash     white flash
+      glitch    RGB split and jitter
+    The end of a segment matches the style of the cut into the next one."""
+    if config(settings).get("transition") in (None, "none", False) or d < 0.8:
         return ""
-    end = d - 0.16
-    k = f"(1+0.22*pow(max(0,1-t/0.2),2)+0.22*pow(max(0,(t-{end:.3f})/0.16),2))"
-    return (f",scale=w='trunc({W}*{k}/2)*2':h='trunc({H}*{k}/2)*2':eval=frame,crop={W}:{H},setsar=1,"
-            f"gblur=sigma=16:steps=2:enable='lt(t,0.09)+gt(t,{d - 0.07:.3f})',"
-            f"eq=brightness='0.22*max(0,1-t/0.12)':eval=frame")
+    first = i == 0
+    into, out_of = transition_style(i), transition_style(i + 1)
+    e = d - 0.15  # the exit starts here
+    # movement: zoom (zoomblur) or sideways offset (whip), entry and exit
+    zin = "0.22*pow(max(0,1-t/0.2),2)" if into == "zoomblur" and not first else "0"
+    zout = f"0.22*pow(max(0,(t-{e:.3f})/0.15),2)" if out_of == "zoomblur" else "0"
+    xin = "pow(max(0,1-t/0.18),2)" if into == "whip" and not first else "0"
+    xout = f"(-1)*pow(max(0,(t-{e:.3f})/0.15),2)" if out_of == "whip" else "0"
+    k = f"(1.12+{zin}+{zout})" if "whip" in (into, out_of) else f"(1+{zin}+{zout})"
+    x = f"(iw-ow)/2+(iw-ow)/2*({xin}+{xout})"
+    f = (f",scale=w='trunc({W}*{k}/2)*2':h='trunc({H}*{k}/2)*2':eval=frame,"
+         f"crop={W}:{H}:x='{x}':y='(ih-oh)/2',setsar=1")
+    if into == "zoomblur" and not first:
+        f += ",gblur=sigma=16:steps=2:enable='lt(t,0.09)'"
+    if out_of == "zoomblur":
+        f += f",gblur=sigma=16:steps=2:enable='gt(t,{d - 0.07:.3f})'"
+    if into == "whip" and not first:
+        f += ",gblur=sigma=45:sigmaV=0.5:steps=2:enable='lt(t,0.12)'"
+    if out_of == "whip":
+        f += f",gblur=sigma=45:sigmaV=0.5:steps=2:enable='gt(t,{d - 0.1:.3f})'"
+    if into == "glitch" and not first:
+        f += (",rgbashift=rh=-26:bh=26:gv=8:enable='lt(t,0.16)',"
+              f"crop={W - 40}:{H - 40}:x='20+18*sin(t*190)*lt(t,0.16)':y='20+12*cos(t*230)*lt(t,0.16)',"
+              f"scale={W}:{H},setsar=1")
+    if out_of == "glitch":
+        f += f",rgbashift=rh=26:bh=-26:enable='gt(t,{d - 0.1:.3f})'"
+    if into == "flash" and not first:
+        f += ",fade=t=in:st=0:d=0.14:color=white"
+    if out_of == "flash":
+        f += f",fade=t=out:st={d - 0.06:.3f}:d=0.06:color=white"
+    if into in ("zoomblur", "whip") and not first:
+        f += ",eq=brightness='0.2*max(0,1-t/0.12)':eval=frame"
+    return f
+
+
+def word_punches(words: list[tuple[float, float, str]], spans: list[tuple[float, float]],
+                 gap: float = 1.6) -> list[float]:
+    """Times to snap-zoom: emphasis words (numbers, money, warnings, KEYWORDS) that fall inside the
+    given (start, end) spans of talking shots, clear of the cuts and at least `gap` seconds apart."""
+    out: list[float] = []
+    for s0, _, w in words:
+        if not (emphasis(w) or warning(w)):
+            continue
+        if not any(a + 0.35 <= s0 <= b - 0.6 for a, b in spans):
+            continue
+        if out and s0 - out[-1] < gap:
+            continue
+        out.append(round(s0, 3))
+    return out
+
+
+def punch_filter(times: list[float], spans: list[tuple[float, float]], W: int, H: int, amount: float = 0.13) -> str:
+    """Comma-prefixed scale+crop that snaps in by `amount` at each time and eases back out before the
+    shot ends."""
+    if not times:
+        return ""
+    terms = []
+    for t0 in times:
+        end = min(t0 + 1.2, next(b for a, b in spans if a <= t0 <= b) - 0.15)
+        terms.append(f"min(1,max(0,(t-{t0})/0.07))*min(1,max(0,({end:.3f}-t)/0.15))")
+    k = f"(1+{amount}*({'+'.join(terms)}))"
+    return (f",scale=w='trunc({W}*{k}/2)*2':h='trunc({H}*{k}/2)*2':eval=frame,"
+            f"crop={W}:{H}:x='(iw-ow)/2':y='(ih-oh)*0.35',setsar=1")
 
 
 def shake(settings: Settings, W: int, H: int, at: float = 0.0, amount: int = 18) -> str:
@@ -338,7 +413,6 @@ def make_sfx_variants(settings: Settings) -> list[Path]:
     return made
 
 
-CUT_SOUNDS = ["whoosh", "whip", "swoosh", "zip"]  # rotated on plain cuts
 
 
 def sfx_events(starts: list[float], has_headline: list[bool], total: float,
@@ -355,15 +429,13 @@ def sfx_events(starts: list[float], has_headline: list[bool], total: float,
     kinds = kinds or ["broll" if cutaway and cutaway[k] else "avatar" for k in range(len(starts))]
     titled = titled or [False] * len(starts)
     events = [("impact", 0.0)]
-    n = 0
     for k, t in enumerate(starts):
         kind = kinds[k]
         if k > 0:
             if kind == "ring":
                 events.append(("suck", max(0.0, t - 0.82)))
             else:
-                events.append((CUT_SOUNDS[n % len(CUT_SOUNDS)], max(0.0, t - 0.12)))
-                n += 1
+                events.append((TRANSITION_SOUND[transition_style(k)], max(0.0, t - 0.12)))
         if kind == "ring":
             events.append(("boom", t + 0.38))
             events.append(("subdrop", t + 0.38))
@@ -383,7 +455,7 @@ SFX_MIX = {"click": (0.7, 0.5), "whoosh": (0.45, 0.9), "whip": (0.45, 0.6), "swo
            "zip": (0.4, 0.6), "suck": (0.5, 1.2), "boom": (0.75, 2.5), "subdrop": (0.6, 1.8),
            "hit": (0.6, 1.0), "sparkle": (0.35, 1.4), "pop": (0.45, 0.5), "impact": (0.75, 3.0),
            "riser": (0.5, 2.2), "ding": (0.55, 2.5), "typing": (0.3, 9.0), "money": (0.5, 1.5),
-           "glitch": (0.4, 0.8)}
+           "glitch": (0.4, 0.8), "punch": (0.4, 0.6)}
 
 
 def sfx_mix(events: list[tuple[str, float]], settings: Settings) -> tuple[list[str], str, int] | None:
