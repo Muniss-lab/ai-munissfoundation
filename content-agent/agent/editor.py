@@ -75,6 +75,20 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
     return final
 
 
+def _background(scene: Scene, settings: Settings) -> Path:
+    """The scene's background image: a path, a file in assets/backgrounds/, or 'brand:<variant>' for a
+    white backdrop in your brand colours (rings, waves or panels), made on the fly."""
+    name = scene.background or ""
+    if name.startswith("brand:"):
+        out = settings.assets_dir / "backgrounds" / f"brand-{name[6:]}.png"
+        if not out.exists():
+            out.parent.mkdir(parents=True, exist_ok=True)
+            motion.brand_backdrop(name[6:], out, settings)
+        return out
+    bg = Path(name)
+    return bg if bg.is_absolute() else settings.assets_dir / "backgrounds" / bg
+
+
 def _kind(scene: Scene) -> str:
     q = scene.broll_query or ""
     if scene.visual == Visual.broll:
@@ -102,15 +116,15 @@ def _cutaway(query: str, settings: Settings, out: Path, d: float) -> Path:
 def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: Path,
                    W: int, H: int, settings: Settings, work: Path, i: int) -> None:
     fill = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
-    headline = _headline(scene, work, i, W, H, settings)
+    light = bool(scene.background) and motion.is_light(_background(scene, settings))
+    headline = _headline(scene, work, i, W, H, settings, light)
     # zoom punch / flash (louder style) and the zoom-blur transition at both ends of every cut
     entry = effects.entry(settings, W, H) + effects.transition(settings, d, W, H)
     grade = effects.grade(settings)
 
     if scene.visual == Visual.avatar and scene.background and clip is not None:
         # Cut you out of your room and stand you in front of the background image.
-        bg = Path(scene.background)
-        bg = bg if bg.is_absolute() else settings.assets_dir / "backgrounds" / bg
+        bg = _background(scene, settings)
         mask = work / f"mask_{i:02d}.mp4"
         if not mask.exists():
             py = settings.video.get("cutout_python") or sys.executable
@@ -177,7 +191,8 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
                 "-t", f"{d:.3f}", *ENCODE, str(out)])
 
 
-def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settings) -> str:
+def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settings,
+              light: bool = False) -> str:
     """On-screen text, clean style: 'Step 2: One simple rule' becomes a gold-ringed STEP 2 badge with
     the title under it; other text is a bold title near the top. Text is read from files, so no
     escaping problems; expansion=none shows '%' literally."""
@@ -207,9 +222,11 @@ def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settin
         size = int(min(W * 0.07, W * 0.92 / max(1, len(title) * 0.55)))
         font = settings.video.get("headline_font_file") or effects.TITLE_FONT
         fs = effects.headline_size(size, settings) if fx.get("headline_pop") else str(size)
-        out += (f",drawtext=fontfile={font}:textfile={f.resolve()}:expansion=none:fontcolor={brand['white']}"
-                f":fontsize={fs}:shadowcolor=black@0.55:shadowx=0:shadowy={max(2, size // 14)}"
-                f":borderw={max(1, size // 30)}:bordercolor=black@0.35"
+        # on a white background the title is dark emerald; elsewhere white with a soft shadow
+        colour, shadow = (brand["dark"], "white@0.0") if light else (brand["white"], "black@0.55")
+        out += (f",drawtext=fontfile={font}:textfile={f.resolve()}:expansion=none:fontcolor={colour}"
+                f":fontsize={fs}:shadowcolor={shadow}:shadowx=0:shadowy={max(2, size // 14)}"
+                f":borderw={max(1, size // 30)}:bordercolor={'white@0.0' if light else 'black@0.35'}"
                 f":x=(w-text_w)/2:y='{y0}{rise}':{fade}")
     return out
 

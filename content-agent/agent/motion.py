@@ -144,6 +144,13 @@ def image_scene(image: Path, secs: float, out: Path, settings: Settings, move: s
     return out
 
 
+def is_light(image: Path) -> bool:
+    """True for a bright background (e.g. a white brand backdrop): dark text and a shadow are used on it."""
+    from PIL import Image, ImageStat
+
+    return ImageStat.Stat(Image.open(image).convert("L").resize((64, 112))).mean[0] > 120
+
+
 def presenter_scene(clip: Path, mask: Path, background: Path, secs: float, out: Path, settings: Settings,
                     W: int = 1080, H: int = 1920, scale: float = 0.9, extra: str = "") -> Path:
     """You, cut out of your room, standing in front of a cinematic background with a soft glowing
@@ -151,9 +158,31 @@ def presenter_scene(clip: Path, mask: Path, background: Path, secs: float, out: 
     `extra` is more filters (comma-prefixed) applied to the finished frame, e.g. a transition.
     Audio is taken from `clip`."""
     frames = max(1, int(secs * 30))
+    light = is_light(background)
     glow = effects.config(settings).get("glow_color") or effects.brand(settings)["gold"]
     pw, ph = int(W * scale) // 2 * 2, int(H * scale) // 2 * 2
-    graph = (
+    if light:
+        # White backdrop: keep it crisp and bright; you get a soft drop shadow and a thin emerald edge.
+        glow = effects.brand(settings)["emerald"]
+        graph = (
+            f"[2:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
+            f"zoompan=z='1.0+0.06*on/{frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d={frames}:s={W}x{H}:fps=30,"
+            "gblur=sigma=2.5,eq=brightness=0.02:saturation=1.05,setsar=1[bg];"  # soft focus: a near background
+            f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}{effects.grade(settings)},"
+            f"scale={pw}:{ph},format=yuva420p[p];"
+            f"[1:v]scale={pw}:{ph},format=gray,split=3[m1][m2][m3];"
+            "[p][m1]alphamerge[pa];"
+            f"[m2]gblur=sigma=5,lut=y='min(255,val*3)'[gm];"
+            f"color=c={glow}:s={pw}x{ph}:r=30,format=yuva420p[gc];[gc][gm]alphamerge[g];"
+            f"[m3]gblur=sigma=28,lut=y='val*0.45'[sm];"
+            f"color=c=black:s={pw}x{ph}:r=30,format=yuva420p[sc];[sc][sm]alphamerge[sh];"
+            f"[bg][sh]overlay=(W-w)/2+12:H-h+8:format=auto[b0];"
+            f"[b0][g]overlay=(W-w)/2:H-h:format=auto[b1];[b1][pa]overlay=(W-w)/2:H-h:format=auto,"
+            f"format=yuv420p{extra}[v]"
+        )
+    else:
+        graph = None
+    graph = graph or (
         # background: slow push-in, graded, slightly out of focus and darker so you stand out
         f"[2:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
         f"zoompan=z='1.04+0.10*on/{frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d={frames}:s={W}x{H}:fps=30,"
@@ -210,4 +239,61 @@ def footer_filters(settings: Settings, W: int, H: int, work: Path) -> str:
     if right:
         out += (f",drawtext=fontfile={effects.TITLE_FONT}:textfile={(work / 'footer_r.txt').resolve()}"
                 f":expansion=none:fontsize={size}:fontcolor=white:x=w-text_w-{int(W * 0.05)}:y={y}+({bh}-text_h)/2")
+    return out
+
+
+def brand_backdrop(variant: str, out: Path, settings: Settings, W: int = 1080, H: int = 1920) -> Path:
+    """A clean white backdrop in the brand colours (white, emerald, gold, a touch of red) to stand you
+    in front of. variant: 'rings' (gold rings behind your head), 'waves' (emerald and gold curves),
+    'panels' (emerald band and gold lines)."""
+    import math
+
+    from PIL import Image, ImageDraw, ImageFilter
+
+    b = effects.brand(settings)
+    hexrgb = lambda c: tuple(int(c[2:][k:k + 2], 16) for k in (0, 2, 4))
+    em, gold, red = hexrgb(b["emerald"]), hexrgb(b["gold"]), hexrgb(b["red"])
+    # soft white studio: pure white in the middle, a faint warm grey at the edges
+    y, x = [v.astype("float32") for v in __import__("numpy").mgrid[0:H, 0:W]]
+    np = __import__("numpy")
+    r = np.sqrt(((x - W / 2) / W) ** 2 + ((y - H * 0.38) / H) ** 2)
+    base = np.clip(255 - 18 * r ** 1.6, 0, 255)
+    img = Image.fromarray(np.dstack([base, base * 0.995, base * 0.985]).astype("uint8")).convert("RGBA")
+
+    def layer(draw_fn, blur=0):
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        draw_fn(ImageDraw.Draw(lay))
+        return lay.filter(ImageFilter.GaussianBlur(blur)) if blur else lay
+
+    cx, cy = W // 2, int(H * 0.36)
+    if variant == "rings":
+        img.alpha_composite(layer(lambda d: d.ellipse([cx - 520, cy - 520, cx + 520, cy + 520],
+                                                      fill=em + (55,)), blur=140))
+        for k, rad in enumerate([300, 400, 500, 620]):
+            img.alpha_composite(layer(lambda d, rad=rad, k=k: d.ellipse(
+                [cx - rad, cy - rad, cx + rad, cy + rad], outline=gold + (200 - 35 * k,), width=6 - k)))
+        img.alpha_composite(layer(lambda d: d.ellipse([cx + 330, cy - 330, cx + 362, cy - 298], fill=red + (255,))))
+    elif variant == "waves":
+        def waves(d):
+            for k in range(7):
+                pts = [(px, int(H * (0.12 + 0.05 * k) + 60 * math.sin(px / 170 + k * 0.6))) for px in range(-20, W + 40, 20)]
+                d.line(pts, fill=(em if k % 3 else gold) + (150 if k % 3 else 220,), width=5 if k % 3 else 7)
+        img.alpha_composite(layer(lambda d: d.ellipse([-300, -200, 700, 800], fill=em + (60,)), blur=160))
+        img.alpha_composite(layer(lambda d: d.ellipse([W - 500, 200, W + 300, 1000], fill=gold + (70,)), blur=160))
+        img.alpha_composite(layer(waves))
+        img.alpha_composite(layer(lambda d: d.rectangle([W - 150, 120, W - 60, 132], fill=red + (255,))))
+    else:  # panels
+        img.alpha_composite(layer(lambda d: d.polygon([(0, int(H * 0.55)), (W, int(H * 0.30)), (W, H), (0, H)],
+                                                      fill=em + (255,))))
+        img.alpha_composite(layer(lambda d: d.line([(0, int(H * 0.55) - 22), (W, int(H * 0.30) - 22)],
+                                                   fill=gold + (255,), width=10)))
+        img.alpha_composite(layer(lambda d: d.line([(0, int(H * 0.55) - 48), (W, int(H * 0.30) - 48)],
+                                                   fill=red + (255,), width=4)))
+        img.alpha_composite(layer(lambda d: d.ellipse([60, 140, 420, 500], fill=gold + (80,)), blur=90))
+        for gx in range(80, W, 60):  # faint dot grid, top right
+            for gy in range(100, int(H * 0.25), 60):
+                if gx > W * 0.55:
+                    img.alpha_composite(layer(lambda d, gx=gx, gy=gy: d.ellipse([gx - 4, gy - 4, gx + 4, gy + 4],
+                                                                              fill=em + (90,))))
+    img.convert("RGB").save(out)
     return out
