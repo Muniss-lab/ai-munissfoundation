@@ -127,8 +127,12 @@ video:
   caption_size: 13
   caption_font: "Inter Display ExtraBold"
   headline_font_file: ""           # empty = Inter Display ExtraBold
-  music: ""                      # file name in assets/music/, e.g. "upbeat.mp3"
-  music_volume: 0.12
+  # Background music from assets/music/. Kevin MacLeod tracks (incompetech.com) are free for business
+  # use with a credit line; music_credit is added to the post caption automatically.
+  music: "Inspired.mp3"
+  music_start: 0                 # seconds into the track to start from
+  music_volume: 0.10
+  music_credit: "Music: Inspired by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0"
   avatar_background_color: ""    # e.g. "#0F172A"; empty keeps the background from your footage
 
 voice:

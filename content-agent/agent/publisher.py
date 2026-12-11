@@ -26,6 +26,9 @@ def publish(plan: VideoPlan, video: Path, settings: Settings, work: Path,
         raise RuntimeError("No platforms set. Add them under publishing.platforms in config.yaml.")
 
     text = plan.caption.strip() + "\n\n" + " ".join(plan.hashtags)
+    credit = settings.video.get("music_credit") if settings.video.get("music") else None
+    if credit:
+        text += "\n\n" + credit
     payload: dict = {
         "post": text,
         "platforms": platforms,

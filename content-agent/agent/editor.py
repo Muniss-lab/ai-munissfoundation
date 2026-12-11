@@ -24,10 +24,12 @@ ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv
 def edit_video(plan: VideoPlan, settings: Settings, work: Path,
                avatar_clips: list[Path | None], audio: list[Path] | None,
                word_times: list[tuple[float, float, str]] | None = None,
-               overlays: list[dict] | None = None) -> Path:
+               overlays: list[dict] | None = None,
+               extra_sfx: list[tuple[str, float]] | None = None) -> Path:
     """word_times: (start, end, word) on the final timeline, e.g. from a transcript of your own
     recording; captions then follow your actual speech instead of being spread evenly.
-    overlays: motion-graphic text on the final timeline (see motion.py)."""
+    overlays: motion-graphic text on the final timeline (see motion.py).
+    extra_sfx: more sounds as (name, seconds), e.g. ("riser", 12.5) or ("typing", 20.0)."""
     vertical = settings.video.get("orientation", "vertical") != "horizontal"
     W, H = (1080, 1920) if vertical else (1920, 1080)
     seg_dir = work / "segments"
@@ -54,8 +56,10 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
               else _caption_chunks(plan, durations, n_words))
     subs.write_text(effects.ass_captions(chunks, settings, W, H), encoding="utf-8")
     starts = [sum(durations[:k]) for k in range(len(durations))]
-    events = (effects.sfx_events(starts, [bool(s.on_screen_text) for s in plan.scenes], sum(durations))
+    events = (effects.sfx_events(starts, [bool(s.on_screen_text) for s in plan.scenes], sum(durations),
+                                 [s.visual != Visual.avatar for s in plan.scenes])
               if effects.config(settings).get("sfx") else [])
+    events += [(n, float(at)) for n, at in (extra_sfx or [])]
     final = work / "final.mp4"
     graphics = motion.overlay_filters(overlays or [], settings, W, H, work)
     _finish(joined, subs, final, settings, W, sum(durations), events, graphics)
@@ -212,14 +216,16 @@ def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, t
     music_path = (settings.assets_dir / "music" / music) if music else None
     if music_path and music_path.exists():
         idx = inputs.count("-i")
-        inputs += ["-stream_loop", "-1", "-i", str(music_path.resolve())]
+        start = float(settings.video.get("music_start", 0) or 0)
+        inputs += ["-stream_loop", "-1", "-ss", f"{start}", "-i", str(music_path.resolve())]
         vol = settings.video.get("music_volume", 0.12)
+        fade = f"afade=t=in:d=0.8,afade=t=out:st={max(0, total - 1.8):.2f}:d=1.8"
         if duck:  # music dips while you speak and comes back up in the pauses
             graph.append("[0:a]asplit=2[voice][key]")
-            graph.append(f"[{idx}:a]volume={vol * 2.2}[m0];"
+            graph.append(f"[{idx}:a]volume={vol * 2.2},{fade}[m0];"
                          "[m0][key]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=400[m]")
         else:
-            graph.append(f"[{idx}:a]volume={vol}[m]")
+            graph.append(f"[{idx}:a]volume={vol},{fade}[m]")
         mixes.append("[m]")
     sfx = effects.sfx_mix(sfx_events, settings) if sfx_events else None
     if sfx:
@@ -233,7 +239,9 @@ def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, t
     if not any(g.startswith("[0:a]asplit") for g in graph):
         graph.append("[0:a]anull[voice]")
     if len(mixes) > 1:
-        graph.append(f"{''.join(mixes)}amix=inputs={len(mixes)}:duration=first:normalize=0[a]")
+        # Mix, then level to the -14 LUFS that Reels/Shorts/YouTube play at, with no clipping.
+        graph.append(f"{''.join(mixes)}amix=inputs={len(mixes)}:duration=first:normalize=0,"
+                     "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]")
         amap = "[a]"
     else:
         graph.append("[voice]anull[a]")

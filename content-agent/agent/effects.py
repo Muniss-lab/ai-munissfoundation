@@ -60,6 +60,35 @@ SFX = {
     "ding": ("aevalsrc='0.5*sin(2*PI*1320*t)*exp(-4*t)+0.25*sin(2*PI*2640*t)*exp(-6*t)':d=1.0:s=48000", 1.0),
 }
 
+# Free sound-effect pack from Mixkit (mixkit.co, free for commercial use, no credit needed).
+# `python -m agent sfx` downloads these into assets/sfx/.
+MIXKIT_PACK = {
+    "click": 1133,   # camera shutter click: photos and images appearing
+    "whoosh": 1492,  # cinematic whoosh fast transition: cuts
+    "pop": 2357,     # explainer light pop: headlines and badges
+    "impact": 2908,  # big cinematic impact: the hook
+    "riser": 790,    # cinematic trailer riser: build-up before the wow moment
+    "ding": 3116,    # uplifting bells: the ending
+    "typing": 1386,  # keyboard typing: lists and screens
+}
+
+
+def download_sfx_pack(settings: Settings) -> list[Path]:
+    import requests
+
+    folder = settings.assets_dir / "sfx"
+    folder.mkdir(parents=True, exist_ok=True)
+    saved = []
+    for name, sid in MIXKIT_PACK.items():
+        dest = folder / f"{name}.mp3"
+        if not dest.exists():
+            r = requests.get(f"https://assets.mixkit.co/active_storage/sfx/{sid}/{sid}-preview.mp3", timeout=60)
+            r.raise_for_status()
+            dest.write_bytes(r.content)
+        saved.append(dest)
+    return saved
+
+
 NUMBER_WORDS = {
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
     "fifteen", "twenty", "thirty", "forty", "fifty", "hundred", "thousand", "lakh", "lakhs", "crore",
@@ -193,16 +222,25 @@ def sfx_file(name: str, settings: Settings) -> Path | None:
     return out
 
 
-def sfx_events(starts: list[float], has_headline: list[bool], total: float) -> list[tuple[str, float]]:
-    """When each sound plays: impact on the hook, whoosh on every cut, pop on each headline, ding at the end."""
+def sfx_events(starts: list[float], has_headline: list[bool], total: float,
+               cutaway: list[bool] | None = None) -> list[tuple[str, float]]:
+    """When each sound plays: impact on the hook, a camera click when a cutaway (image, B-roll, graphic)
+    appears, a whoosh on other cuts, a pop on each headline, a ding at the end."""
     events = [("impact", 0.0)]
     for k, t in enumerate(starts):
-        if k > 0:
+        if k > 0 and cutaway and cutaway[k]:
+            events.append(("click", t))
+        elif k > 0:
             events.append(("whoosh", max(0.0, t - 0.25)))
         if has_headline[k]:
             events.append(("pop", t + 0.05))
     events.append(("ding", max(0.0, total - 1.2)))
     return events
+
+
+# Relative loudness and longest play time (seconds) per sound.
+SFX_MIX = {"click": (1.0, 0.5), "whoosh": (0.7, 1.2), "pop": (0.6, 0.5), "impact": (0.8, 2.5),
+           "riser": (0.6, 2.6), "ding": (0.7, 2.2), "typing": (0.45, 9.0)}
 
 
 def sfx_mix(events: list[tuple[str, float]], settings: Settings) -> tuple[list[str], str, int] | None:
@@ -226,7 +264,9 @@ def sfx_mix(events: list[tuple[str, float]], settings: Settings) -> tuple[list[s
         lab = f"{n}{used[n]}"
         used[n] += 1
         ms = int(t * 1000)
-        parts.append(f"[{lab}]adelay={ms}|{ms},volume={vol}[e{k}]")
+        gain, maxlen = SFX_MIX.get(n, (1.0, 2.5))
+        parts.append(f"[{lab}]atrim=0:{maxlen},afade=t=out:st={max(0, maxlen - 0.3)}:d=0.3,"
+                     f"adelay={ms}|{ms},volume={vol * gain}[e{k}]")
         labels.append(f"[e{k}]")
     parts.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=longest[sfx]")
     return inputs, ";".join(parts), len(names)

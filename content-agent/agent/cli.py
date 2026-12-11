@@ -10,6 +10,7 @@
   publish <job> [--at ISO]  approve the video: post now, or schedule (e.g. 2026-12-01T09:00:00Z)
         [--next-slot]       schedule at the next free time in your posting calendar
   looks                     list your HeyGen looks and voices with their IDs
+  sfx                       download the free sound-effect pack (Mixkit) into assets/sfx/
   stats                     fetch views/shares/saves for posted videos; feeds the learning loop
   screen <spec.json> <name> generate an animated AI screen (chat / calendar / report) into assets/screen/
   list                      all jobs and their status
@@ -76,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--next-slot", action="store_true", help="schedule at the next free time in your calendar")
     sub.add_parser("stats")
     sub.add_parser("looks", help="list your HeyGen looks and voices with their IDs")
+    sub.add_parser("sfx", help="download the free sound-effect pack into assets/sfx/")
     g = sub.add_parser("screen"); g.add_argument("spec", help="JSON file describing the screen"); g.add_argument("name")
     sub.add_parser("list")
     args = ap.parse_args(argv)
@@ -111,6 +113,11 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "screen":
             out = screens.generate(json.loads(open(args.spec, encoding="utf-8").read()), args.name, settings)
             print(f"AI screen ready: {out}\nScripts can now use it as screen_asset '{out.name}'.")
+        elif args.cmd == "sfx":
+            from .effects import download_sfx_pack
+            for f in download_sfx_pack(settings):
+                print(f"  {f.name}")
+            print("Sound effects ready in assets/sfx/. Replace any file with your own to change it.")
         elif args.cmd == "looks":
             from .avatar import list_looks_and_voices
             found = list_looks_and_voices(settings)
