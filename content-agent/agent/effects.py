@@ -99,6 +99,12 @@ SFX_KIT = {
     "punch": "impacts/impact-light-firm",                   # zoom punch on a key word
     "countup": "data/data-countup-short",                   # a number rolling up
     "tick": "data/data-tick",                               # checklist ticks
+    "news_hit": "cinematic-hits/cinematic-metal-big",       # breaking-news banner: the hit...
+    "news_sting": "logo-stings/sting-bold-short",           # ...the bold news sting...
+    "ticker": "keyboard/keyboard-typing-quick-short",       # ...and the ticker typing
+    "alert": "notifications/notification-attention-clear",  # alert banners and ! symbols
+    "wrong": "notifications/notification-error-clear",      # ✗ symbols
+    "right": "notifications/notification-success-pluck",    # ✓ symbols
 }
 
 
@@ -483,7 +489,8 @@ SFX_MIX = {"click": (0.7, 0.5), "whoosh": (0.45, 0.9), "whip": (0.45, 0.6), "swo
            "hit": (0.6, 1.0), "sparkle": (0.35, 1.4), "pop": (0.45, 0.5), "impact": (0.75, 3.0),
            "riser": (0.5, 2.2), "ding": (0.55, 2.5), "typing": (0.3, 9.0), "money": (0.5, 1.5),
            "glitch": (0.4, 0.8), "punch": (0.4, 0.6),
-           "countup": (0.45, 1.2), "tick": (0.5, 0.4)}
+           "countup": (0.45, 1.2), "tick": (0.5, 0.4), "news_hit": (0.75, 2.0), "news_sting": (0.6, 2.0),
+           "ticker": (0.3, 1.2), "alert": (0.5, 1.0), "wrong": (0.5, 0.8), "right": (0.5, 0.8)}
 
 
 def sfx_mix(events: list[tuple[str, float]], settings: Settings) -> tuple[list[str], str, int] | None:

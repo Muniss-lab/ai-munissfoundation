@@ -118,6 +118,22 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
     return final
 
 
+def _music_sections(settings: Settings, total: float) -> list[tuple[float, Path, float, float]]:
+    """(start on the timeline, file, start point in the track, gain) for each music section.
+    settings.video.music_sections: [{"at": 0, "file": "Hitman.mp3", "from": 60}, {"at": 19.4, ...}]
+    or else the single track settings.video.music from music_start."""
+    folder = settings.assets_dir / "music"
+    raw = settings.video.get("music_sections")
+    if not raw and settings.video.get("music"):
+        raw = [{"at": 0, "file": settings.video["music"], "from": settings.video.get("music_start", 0)}]
+    out = []
+    for sec in raw or []:
+        path = folder / sec["file"]
+        if path.exists() and float(sec.get("at", 0)) < total:
+            out.append((float(sec.get("at", 0)), path, float(sec.get("from", 0) or 0), float(sec.get("gain", 1))))
+    return sorted(out, key=lambda x: x[0])
+
+
 def frame_exact(seconds: float, fps: int = 30) -> float:
     """A length rounded to whole video frames, so sound and picture can be cut to exactly the same length."""
     return round(seconds * fps) / fps
@@ -354,20 +370,33 @@ def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, t
 
     mixes = ["[voice]"]
     duck = effects.config(settings).get("music_duck", True)
-    music = settings.video.get("music")
-    music_path = (settings.assets_dir / "music" / music) if music else None
-    if music_path and music_path.exists():
-        idx = inputs.count("-i")
-        start = float(settings.video.get("music_start", 0) or 0)
-        inputs += ["-stream_loop", "-1", "-ss", f"{start}", "-i", str(music_path.resolve())]
-        vol = settings.video.get("music_volume", 0.12)
-        fade = f"afade=t=in:d=0.8,afade=t=out:st={max(0, total - 1.8):.2f}:d=1.8"
-        if duck:  # music dips while you speak and comes back up in the pauses
+    sections = _music_sections(settings, total)
+    if sections:
+        # Each section plays its own track (from its own start point) until the next one; the change
+        # is quick (a "drop"), so a new part of the video feels new.
+        parts = []
+        for j, (at, path, offset, gain) in enumerate(sections):
+            idx = inputs.count("-i")
+            inputs += ["-stream_loop", "-1", "-ss", f"{offset}", "-i", str(path.resolve())]
+            end = sections[j + 1][0] if j + 1 < len(sections) else total
+            length = end - at + (0.25 if j + 1 < len(sections) else 0)
+            fade_in = 0.8 if j == 0 else 0.12
+            graph.append(f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:{length:.3f},"
+                         f"volume={gain},afade=t=in:d={fade_in},afade=t=out:st={max(0, length - 0.3):.3f}:d=0.3,"
+                         f"adelay={int(at * 1000)}:all=1[ms{j}]")
+            parts.append(f"[ms{j}]")
+        vol = float(settings.video.get("music_volume", 0.12))
+        # Make room for the voice: a gentle dip in the music where speech lives (1-4 kHz).
+        shape = ("equalizer=f=2500:width_type=o:width=1.6:g=-5,"
+                 f"afade=t=out:st={max(0, total - 1.8):.2f}:d=1.8")
+        mix = (f"{''.join(parts)}amix=inputs={len(parts)}:normalize=0,{shape}" if len(parts) > 1
+               else f"{parts[0]}{shape}")
+        if duck:  # music dips a little while you speak and swells back in the pauses
             graph.append("[0:a]asplit=2[voice][key]")
-            graph.append(f"[{idx}:a]volume={vol * 2.2},{fade}[m0];"
-                         "[m0][key]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=400[m]")
+            graph.append(f"{mix},volume={vol * 2.0}[m0];"
+                         "[m0][key]sidechaincompress=threshold=0.05:ratio=3:attack=20:release=350:makeup=1[m]")
         else:
-            graph.append(f"[{idx}:a]volume={vol},{fade}[m]")
+            graph.append(f"{mix},volume={vol}[m]")
         mixes.append("[m]")
     sfx = effects.sfx_mix(sfx_events, settings) if sfx_events else None
     if sfx:

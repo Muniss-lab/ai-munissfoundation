@@ -13,6 +13,9 @@ kinds
   burst        starburst sticker with text            text
   lower_third  name strip that slides in              text = "Name|Title"
   checklist    ticks appearing one by one             text = "Line 1|Line 2|Line 3"
+  breaking     TV-style BREAKING banner with a ticker text = "Headline|ticker text"
+  alert        flashing red ⚠ ALERT banner            text
+  symbol       bold symbol in a coloured disc         text = one of ₹ ✓ ✗ ! ? ↑ ↓ % → ★ + − (or any glyph)
 anim (entrances; all leave with a quick fade)
   pop          grows from small, overshoots, settles   (default)
   left/right   slides in from that side
@@ -31,7 +34,12 @@ from .settings import Settings
 
 EMOJI_FONT = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
 SOUND = {"emoji": "pop", "pill": "pop", "stamp": "hit", "counter": "countup", "circle": "zip",
-         "arrow": "swoosh", "burst": "pop", "lower_third": "whoosh", "checklist": "tick"}
+         "arrow": "swoosh", "burst": "pop", "lower_third": "whoosh", "checklist": "tick",
+         "breaking": ["news_hit", "news_sting", "ticker"], "alert": ["alert", "hit"], "symbol": "pop"}
+SYMBOL_SOUND = {"✓": "right", "✗": "wrong", "!": "alert", "↓": "wrong", "↑": "right"}
+SYMBOL_COLOUR = {"✓": "emerald", "✗": "red", "!": "red", "↓": "red", "−": "red", "↑": "emerald", "→": "emerald",
+                 "+": "emerald"}  # everything else: gold
+SYMBOL_FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 FPS = 30
 
 
@@ -130,6 +138,80 @@ def lower_third_png(text: str, W: int, settings: Settings):
     d.text((40, int(h * 0.79)), title, font=_font(int(h * 0.19), black=False),
            fill=_rgb(settings, "dark") + (255,), anchor="lm")
     return _shadow(img)
+
+
+def symbol_png(char: str, px: int, settings: Settings):
+    from PIL import Image, ImageDraw, ImageFont
+
+    fill = _rgb(settings, SYMBOL_COLOUR.get(char, "gold"))
+    ink = (255, 255, 255) if SYMBOL_COLOUR.get(char, "gold") != "gold" else _rgb(settings, "dark")
+    img = Image.new("RGBA", (px + 16, px + 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([0, 0, px + 15, px + 15], fill=(255, 255, 255, 255))
+    d.ellipse([7, 7, px + 8, px + 8], fill=fill + (255,))
+    font = ImageFont.truetype(effects.BADGE_FONT if char in "₹%!?" else SYMBOL_FONT, int(px * 0.62))
+    d.text(((px + 16) / 2, (px + 16) / 2 + px * 0.02), char, font=font, fill=ink + (255,), anchor="mm")
+    return _shadow(img, max(6, px // 12))
+
+
+def breaking_frames(o: dict, folder: Path, W: int, settings: Settings, secs: float) -> int:
+    """BREAKING banner: red block (blinking dot) and a white headline bar slide in; under them an
+    emerald strip with a gold ticker that scrolls."""
+    from PIL import Image, ImageDraw
+
+    head, _, ticker = o["text"].partition("|")
+    ticker = (ticker or head).upper()
+    red, em, gold, dark = (_rgb(settings, c) for c in ("red", "emerald", "gold", "dark"))
+    w, h1, h2 = W, int(W * 0.11), int(W * 0.065)
+    f_tag, f_head, f_tick = _font(int(h1 * 0.42)), _font(int(h1 * 0.36)), _font(int(h2 * 0.55), black=False)
+    tag = "BREAKING"
+    tag_w = int(f_tag.getlength(tag) + h1 * 0.9)
+    while f_head.getlength(head) > w - tag_w - 60 and f_head.size > 20:  # fit the headline
+        f_head = _font(f_head.size - 2)
+    tick_txt = f"   {ticker}   •" * 6
+    tick_len = f_tick.getlength(f"   {ticker}   •")
+    n = max(1, int(secs * FPS))
+    for k in range(n):
+        t = k / FPS
+        e = 1 - (1 - min(1, t / 0.25)) ** 3
+        img = Image.new("RGBA", (w, h1 + h2), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        bar_x = int(-w + (w + tag_w - 10) * min(1, max(0, (t - 0.08) / 0.3)) ** 0.5)
+        d.rectangle([bar_x, 0, bar_x + w, h1], fill=(255, 255, 255, 250))  # headline bar
+        d.text((bar_x + 26, h1 / 2), head, font=f_head, fill=dark + (255,), anchor="lm")
+        x0 = int(-tag_w + tag_w * e)
+        d.rectangle([x0, 0, x0 + tag_w, h1], fill=red + (255,))
+        if (k // 8) % 2 == 0:
+            d.ellipse([x0 + h1 * 0.18, h1 * 0.4, x0 + h1 * 0.38, h1 * 0.6], fill=(255, 255, 255, 255))
+        d.text((x0 + h1 * 0.48, h1 / 2), tag, font=f_tag, fill=(255, 255, 255, 255), anchor="lm")
+        if t > 0.2:
+            d.rectangle([0, h1, w, h1 + h2], fill=em + (245,))
+            d.rectangle([0, h1, w, h1 + 4], fill=gold + (255,))
+            off = (t - 0.2) * W * 0.35 % tick_len
+            d.text((-off, h1 + h2 / 2), tick_txt, font=f_tick, fill=gold + (255,), anchor="lm")
+        _shadow(img, 8).save(folder / f"{k:04d}.png")
+    return n
+
+
+def alert_frames(o: dict, folder: Path, W: int, settings: Settings, secs: float) -> int:
+    """Red alert banner with a flashing gold edge and a warning sign."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    red, gold = _rgb(settings, "red"), _rgb(settings, "gold")
+    w, h = int(W * 0.9), int(W * 0.15)
+    font = _font(int(h * 0.3))
+    sym = ImageFont.truetype(SYMBOL_FONT, int(h * 0.55))
+    n = max(1, int(secs * FPS))
+    for k in range(n):
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        on = (k // 6) % 2 == 0
+        d.rounded_rectangle([0, 0, w - 1, h - 1], radius=18, fill=(gold if on else (255, 255, 255)) + (255,))
+        d.rounded_rectangle([7, 7, w - 8, h - 8], radius=14, fill=red + (255,))
+        d.text((h * 0.55, h / 2), "⚠", font=sym, fill=(255, 255, 255, 255), anchor="mm")
+        d.text((h * 1.05, h / 2), o["text"].upper(), font=font, fill=(255, 255, 255, 255), anchor="lm")
+        _shadow(img).save(folder / f"{k:04d}.png")
+    return n
 
 
 # ---- graphics that animate inside themselves: rendered as numbered PNG frames ----
@@ -243,7 +325,7 @@ def build(items: list[dict], settings: Settings, W: int, H: int, work: Path,
         s, e = float(o["start"]), float(o["end"])
         secs = max(0.4, e - s)
         kind, scale = o.get("kind", "emoji"), float(o.get("size", 1))
-        if kind in ("counter", "circle", "arrow", "checklist"):
+        if kind in ("counter", "circle", "arrow", "checklist", "breaking", "alert"):
             sub = folder / f"g{k:02d}"
             sub.mkdir(exist_ok=True)
             if kind == "counter":
@@ -252,6 +334,10 @@ def build(items: list[dict], settings: Settings, W: int, H: int, work: Path,
                 circle_frames(o, sub, W, H, settings, secs)
             elif kind == "arrow":
                 arrow_frames(o, sub, int(W * 0.09 * scale), settings, secs)
+            elif kind == "breaking":
+                breaking_frames(o, sub, W, settings, secs)
+            elif kind == "alert":
+                alert_frames(o, sub, W, settings, secs)
             else:
                 checklist_frames(o, sub, W, settings, secs)
             inputs += ["-framerate", str(FPS), "-i", str(sub / "%04d.png")]
@@ -263,6 +349,8 @@ def build(items: list[dict], settings: Settings, W: int, H: int, work: Path,
                 img = pill_png(o["text"], int(W * 0.052 * scale), settings, o.get("style", ""))
             elif kind == "stamp":
                 img = stamp_png(o["text"], int(W * 0.085 * scale), settings, o.get("style", "red"))
+            elif kind == "symbol":
+                img = symbol_png(o["text"], int(W * 0.15 * scale), settings)
             elif kind == "burst":
                 img = burst_png(o["text"], int(W * 0.13 * scale), settings)
             else:
@@ -270,7 +358,8 @@ def build(items: list[dict], settings: Settings, W: int, H: int, work: Path,
             img.save(png)
             inputs += ["-loop", "1", "-t", f"{secs:.3f}", "-framerate", str(FPS), "-i", str(png)]
         idx = first_input + sum(1 for x in inputs if x == "-i") - 1
-        anim = o.get("anim", "slide_left" if kind == "lower_third" else "stamp" if kind == "stamp" else "pop")
+        anim = o.get("anim", {"lower_third": "slide_left", "stamp": "stamp", "breaking": "none",
+                              "alert": "drop"}.get(kind, "pop"))
         x, y = float(o.get("x", 0.5)) * W, float(o.get("y", 0.3)) * H
         S = "1"
         if anim == "pop":
@@ -293,7 +382,7 @@ def build(items: list[dict], settings: Settings, W: int, H: int, work: Path,
               "right": f"(1-{ease})*{W * 0.7:.0f}"}.get(anim, "0")
         oy = (f"(0-(1-{ease})*{H * 0.35:.0f}-abs(sin({lt}*9))*{H * 0.03:.0f}*max(0,1-{lt}/0.6)*gt({lt},0.2))"
               if anim == "drop" else "0")
-        float_y = f"+6*sin({lt}*2.6)"
+        float_y = "" if kind == "breaking" else f"+6*sin({lt}*2.6)"
         xx = f"{x:.0f}-w/2{'+' + ox if ox != '0' else ''}"
         yy = f"{y:.0f}-h/2{'+' + oy if oy != '0' else ''}{float_y}"
         out = f"[go{k}]"
@@ -304,6 +393,15 @@ def build(items: list[dict], settings: Settings, W: int, H: int, work: Path,
 
 
 def sound_events(items: list[dict]) -> list[tuple[str, float]]:
-    """One sound per graphic as it appears (an item's own "sound" wins; "sound": "" for silence)."""
-    return [(o.get("sound", SOUND.get(o.get("kind", "emoji"), "pop")), float(o["start"]))
-            for o in items if o.get("sound", SOUND.get(o.get("kind", "emoji"), "pop"))]
+    """The sounds of each graphic as it appears (an item's own "sound" wins; "sound": "" for silence).
+    A breaking-news banner plays a hit, the news sting and the ticker; ✓ / ✗ / ! symbols play their
+    own success, error and alert sounds."""
+    out = []
+    for o in items:
+        kind, s = o.get("kind", "emoji"), float(o["start"])
+        snd = o.get("sound", SYMBOL_SOUND.get(o.get("text", ""), SOUND["symbol"]) if kind == "symbol"
+                    else SOUND.get(kind, "pop"))
+        for j, name in enumerate([snd] if isinstance(snd, str) else snd):
+            if name:
+                out.append((name, round(s + (0.0, 0.03, 0.45)[min(j, 2)], 3)))
+    return out
