@@ -42,6 +42,7 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
     seg_dir = work / "segments"
     seg_dir.mkdir(parents=True, exist_ok=True)
 
+    xfade = effects.config(settings).get("transition") == "xfade"
     segments, durations = [], []
     for i, scene in enumerate(plan.scenes):
         clip = avatar_clips[i]
@@ -53,12 +54,31 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
         durations.append(d)
 
     joined = work / "joined.mp4"
-    # Join with the concat filter (not stream copy): each segment's sound and picture are exactly the
-    # same length, so the voice can't drift away from the lips over many cuts.
+    # Join with filters (not stream copy): each segment's sound and picture are exactly the same length,
+    # so the voice can't drift away from the lips over many cuts. The sound is simply joined end to end;
+    # the picture is joined with overlapping transitions (xfade) or plain cuts.
+    n = len(segments)
     inputs = [x for p in segments for x in ("-i", str(p))]
-    pairs = "".join(f"[{k}:v][{k}:a]" for k in range(len(segments)))
-    run_ffmpeg([*inputs, "-filter_complex", f"{pairs}concat=n={len(segments)}:v=1:a=1[v][a]",
-                "-map", "[v]", "-map", "[a]", *ENCODE, str(joined)])
+    td = float(effects.config(settings).get("transition_secs", 0.3))
+    graph = ["".join(f"[{k}:a]" for k in range(n)) + f"concat=n={n}:v=0:a=1[a]"]
+    if xfade and n > 1 and min(durations) > 2 * td:
+        # Each shot (but the last) is held on its last frame for `td` seconds; the next shot then
+        # starts exactly at the cut, blending over the held frame. So the total length and every cut
+        # time stay the same and the sound stays in sync.
+        for k in range(n):
+            hold = f",tpad=stop_mode=clone:stop_duration={td}" if k < n - 1 else ""
+            graph.append(f"[{k}:v]fps=30,format=yuv420p,settb=AVTB{hold}[s{k}]")
+        prev, cut = "[s0]", 0.0
+        for k in range(1, n):
+            cut += durations[k - 1]
+            graph.append(f"{prev}[s{k}]xfade=transition={effects.xfade_style(k)}:duration={td}"
+                         f":offset={cut:.4f}[x{k}]")
+            prev = f"[x{k}]"
+        graph.append(f"{prev}null[v]")
+    else:
+        graph.append("".join(f"[{k}:v]" for k in range(n)) + f"concat=n={n}:v=1:a=0[v]")
+    run_ffmpeg([*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-map", "[a]",
+                *ENCODE, str(joined)])
 
     subs = work / "captions.ass"
     n_words = settings.video.get("caption_words", 4)
@@ -72,7 +92,9 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
                                     [s.visual != Visual.avatar for s in plan.scenes],
                                     [_kind(s) for s in plan.scenes],
                                     [_kind(s) == "image" and bool((s.broll_query or "").split("|")[-1])
-                                     for s in plan.scenes])
+                                     for s in plan.scenes],
+                                    [effects.cut_sound(settings, k) for k in range(len(plan.scenes))],
+                                    lead=0.05 if xfade else 0.12)
     else:
         events = []
     events += [(n, float(at)) for n, at in (extra_sfx or [])]
@@ -292,7 +314,8 @@ def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, t
     inputs = ["-i", joined.name]
     graph = []
     src = "[0:v]"
-    cuts = [c for c in (cuts or []) if 0.2 < c < total - 0.5]
+    every = max(1, int(effects.config(settings).get("light_leak_every", 1)))
+    cuts = [c for c in (cuts or []) if 0.2 < c < total - 0.5][::every]
     if cuts and effects.config(settings).get("light_leak"):
         # One light-leak image, faded in and out, laid over every cut ("screen"-style warm wash).
         leak = motion.light_leak_png(joined.parent / "leak.png", W, int(W * 16 / 9) if W < 1500 else 1080)

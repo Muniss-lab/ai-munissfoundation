@@ -51,11 +51,14 @@ DEFAULTS = {
     "progress_color": BRAND["gold"],
     # Cinematic finish
     "grade": True,          # film look on your footage: contrast, warm highlights, cool shadows, grain, vignette
-    "transition": "zoomblur",  # every cut: zoom + motion blur + light flash ("zoomblur") or "none"
+    "transition": "xfade",  # "xfade": real overlapping transitions between shots (zoom-through, whip
+                            # slide, circle reveal, pixel glitch, ...); "zoomblur": cut with blur; "none"
+    "transition_secs": 0.3,
     "shake": True,          # camera shake when a big number / ring scene lands
     "glow_color": BRAND["gold"],  # outline glow around you when you are cut out over a background
     "word_punch": True,     # snap-zoom in on key words (numbers, money, KEYWORDS) while you talk
-    "light_leak": True,     # warm orange/pink light wash across every cut, like film light leaks
+    "light_leak": True,     # warm gold light wash across some cuts, like film light leaks
+    "light_leak_every": 3,  # ...on every 3rd cut (1 = every cut)
     "footer_text": "",      # brand bar along the bottom, e.g. "Authored by <your name>"; empty = no bar
     "footer_right": "",     # right-hand text in the bar, e.g. your company name
 }
@@ -200,6 +203,26 @@ TRANSITIONS = ["zoomblur", "whip", "flash", "zoomblur", "glitch", "whip"]
 TRANSITION_SOUND = {"zoomblur": "whoosh", "whip": "whip", "flash": "swoosh", "glitch": "glitch"}
 
 
+# Overlapping transitions (FFmpeg xfade), rotated, with the sound for each.
+XFADES = ["zoomin", "smoothleft", "circleopen", "pixelize", "slideup", "fadewhite", "radial", "smoothright",
+          "hblur", "circleclose", "smoothup", "squeezeh"]
+XFADE_SOUND = {"zoomin": "whoosh", "smoothleft": "whip", "smoothright": "whip", "smoothup": "zip",
+               "circleopen": "swoosh", "circleclose": "swoosh", "pixelize": "glitch", "slideup": "zip",
+               "fadewhite": "swoosh", "radial": "whoosh", "hblur": "whip", "squeezeh": "zip"}
+
+
+def xfade_style(i: int) -> str:
+    """The overlapping transition into segment i (i >= 1)."""
+    return XFADES[(i - 1) % len(XFADES)]
+
+
+def cut_sound(settings: Settings, i: int) -> str:
+    """The sound for the cut into segment i, matching its transition."""
+    if config(settings).get("transition") == "xfade":
+        return XFADE_SOUND[xfade_style(i)]
+    return TRANSITION_SOUND[transition_style(i)]
+
+
 def transition_style(i: int) -> str:
     """The cut style into segment i."""
     return TRANSITIONS[i % len(TRANSITIONS)]
@@ -213,8 +236,8 @@ def transition(settings: Settings, d: float, W: int, H: int, i: int = 0) -> str:
       flash     white flash
       glitch    RGB split and jitter
     The end of a segment matches the style of the cut into the next one."""
-    if config(settings).get("transition") in (None, "none", False) or d < 0.8:
-        return ""
+    if config(settings).get("transition") != "zoomblur" or d < 0.8:
+        return ""  # "xfade" transitions are made when the segments are joined
     first = i == 0
     into, out_of = transition_style(i), transition_style(i + 1)
     e = d - 0.15  # the exit starts here
@@ -417,7 +440,8 @@ def make_sfx_variants(settings: Settings) -> list[Path]:
 
 def sfx_events(starts: list[float], has_headline: list[bool], total: float,
                cutaway: list[bool] | None = None, kinds: list[str] | None = None,
-               titled: list[bool] | None = None) -> list[tuple[str, float]]:
+               titled: list[bool] | None = None, cut_sounds: list[str] | None = None,
+               lead: float = 0.12) -> list[tuple[str, float]]:
     """Sound design, one sound for every move:
       the hook          impact
       every cut         a whoosh, whip or swoosh (rotated) just before the cut
@@ -435,7 +459,8 @@ def sfx_events(starts: list[float], has_headline: list[bool], total: float,
             if kind == "ring":
                 events.append(("suck", max(0.0, t - 0.82)))
             else:
-                events.append((TRANSITION_SOUND[transition_style(k)], max(0.0, t - 0.12)))
+                name = cut_sounds[k] if cut_sounds else TRANSITION_SOUND[transition_style(k)]
+                events.append((name, max(0.0, t - lead)))
         if kind == "ring":
             events.append(("boom", t + 0.38))
             events.append(("subdrop", t + 0.38))

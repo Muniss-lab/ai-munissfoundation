@@ -212,8 +212,9 @@ def light_leak_png(out: Path, W: int = 1080, H: int = 1920) -> Path:
     img = Image.new("RGBA", (W // 4, H // 4), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     w, h = img.size
-    for (cx, cy, r, colour) in [(0.0, 0.25, 0.55, (255, 120, 40, 230)), (1.0, 0.55, 0.5, (255, 70, 140, 200)),
-                                (0.5, 0.0, 0.4, (255, 205, 90, 190)), (0.2, 0.95, 0.45, (255, 150, 60, 170))]:
+    # brand-warm: gold and amber with a faint touch of red
+    for (cx, cy, r, colour) in [(0.0, 0.25, 0.55, (230, 180, 60, 200)), (1.0, 0.55, 0.5, (255, 210, 120, 170)),
+                                (0.5, 0.0, 0.4, (255, 235, 170, 160)), (0.2, 0.95, 0.45, (200, 60, 50, 90))]:
         R = r * w
         d.ellipse([cx * w - R, cy * h - R, cx * w + R, cy * h + R], fill=colour)
     img = img.filter(ImageFilter.GaussianBlur(w // 7)).resize((W, H))
