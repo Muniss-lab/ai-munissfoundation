@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 from . import effects, motion
+from . import graphics as graphics_mod
 from .broll import fetch_broll
 from .media import duration, run_ffmpeg, size
 from .models import Scene, VideoPlan, Visual
@@ -32,11 +33,14 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
                avatar_clips: list[Path | None], audio: list[Path] | None,
                word_times: list[tuple[float, float, str]] | None = None,
                overlays: list[dict] | None = None,
-               extra_sfx: list[tuple[str, float]] | None = None) -> Path:
+               extra_sfx: list[tuple[str, float]] | None = None,
+               stickers: list[dict] | None = None) -> Path:
     """word_times: (start, end, word) on the final timeline, e.g. from a transcript of your own
     recording; captions then follow your actual speech instead of being spread evenly.
     overlays: motion-graphic text on the final timeline (see motion.py).
-    extra_sfx: more sounds as (name, seconds), e.g. ("riser", 12.5) or ("typing", 20.0)."""
+    extra_sfx: more sounds as (name, seconds), e.g. ("riser", 12.5) or ("typing", 20.0).
+    stickers: animated motion graphics on the final timeline (icons, counters, stamps, arrows...;
+    see graphics.py); each plays its own sound."""
     vertical = settings.video.get("orientation", "vertical") != "horizontal"
     W, H = (1080, 1920) if vertical else (1920, 1080)
     seg_dir = work / "segments"
@@ -98,6 +102,8 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
     else:
         events = []
     events += [(n, float(at)) for n, at in (extra_sfx or [])]
+    if effects.config(settings).get("sfx"):
+        events += graphics_mod.sound_events(stickers or [])
     final = work / "final.mp4"
     graphics = motion.overlay_filters(overlays or [], settings, W, H, work)
     if word_times and effects.config(settings).get("word_punch"):
@@ -107,7 +113,8 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
         graphics = effects.punch_filter(punches, spans, W, H) + graphics
         events += [("punch", t) for t in punches]
     footer = motion.footer_filters(settings, W, H, work)
-    _finish(joined, subs, final, settings, W, sum(durations), events, graphics, starts[1:], footer)
+    _finish(joined, subs, final, settings, W, sum(durations), events, graphics, starts[1:], footer,
+            stickers or [], work)
     return final
 
 
@@ -308,7 +315,7 @@ def _caption_chunks(plan: VideoPlan, durations: list[float], words_per_caption: 
 
 def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, total: float,
             sfx_events: list[tuple[str, float]], graphics: str = "", cuts: list[float] | None = None,
-            footer: str = "") -> None:
+            footer: str = "", stickers: list[dict] | None = None, work: Path | None = None) -> None:
     """Light leaks on the cuts, overlays, captions, brand bar and progress bar; then mix voice + music +
     sound effects."""
     inputs = ["-i", joined.name]
@@ -327,6 +334,14 @@ def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, t
             graph.append(f"[l{k}]setpts=PTS-STARTPTS+{max(0.0, c - 0.15):.3f}/TB[lt{k}]")
             graph.append(f"{src}[lt{k}]overlay=0:0:eof_action=pass:format=auto[lk{k}]")
             src = f"[lk{k}]"
+    if stickers:
+        H = int(W * 16 / 9) if W < 1500 else 1080
+        g_in, g_lines, g_out = graphics_mod.build(stickers, settings, W, H, work or joined.parent,
+                                                  inputs.count("-i"))
+        inputs += g_in
+        graph.append(f"{src}null[gin]")
+        graph += g_lines
+        src = g_out
     vchain = f"{src}{graphics.lstrip(',')}{',' if graphics else ''}subtitles={subs.name}{footer}"
     bar = effects.progress_bar(settings, total, W)
     if bar:

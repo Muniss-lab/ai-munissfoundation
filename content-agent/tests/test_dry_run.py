@@ -181,3 +181,18 @@ def test_effects_highlight_and_sound_timing():
     # zoom punches only on key words inside talking shots, clear of cuts, spaced out
     words = [(0.1, 0.4, "Hello"), (1.0, 1.3, "₹5"), (1.5, 1.8, "crore"), (4.0, 4.3, "HOLIDAY"), (9.0, 9.3, "10")]
     assert effects.word_punches(words, [(0.0, 6.0)]) == [1.0, 4.0]
+
+
+def test_motion_graphics_build(tmp_path):
+    """Every graphic kind renders to an input and an overlay; each plays its sound."""
+    from agent import graphics
+
+    s = load_settings(dry_run=True)
+    items = [{"start": 0.1, "end": 1.0, "kind": k, "text": t, "x": 0.5, "y": 0.3}
+             for k, t in [("emoji", "🏖️"), ("pill", "₹5 Cr"), ("stamp", "NO"), ("burst", "WOW"),
+                          ("lower_third", "Name|Title"), ("checklist", "a|b")]]
+    items += [{"start": 0.2, "end": 1.0, "kind": "counter", "from": 0, "to": 10},
+              {"start": 0.2, "end": 1.0, "kind": "circle"}, {"start": 0.2, "end": 1.0, "kind": "arrow"}]
+    inputs, lines, out = graphics.build(items, s, 1080, 1920, tmp_path, 1)
+    assert inputs.count("-i") == len(items) and len(lines) == 2 * len(items) and out == f"[go{len(items) - 1}]"
+    assert graphics.sound_events(items)[2] == ("hit", 0.1)  # the stamp slams down

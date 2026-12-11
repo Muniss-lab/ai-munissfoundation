@@ -97,6 +97,8 @@ SFX_KIT = {
     "money": "money/money-register",
     "glitch": "digital/digital-glitch-clear",
     "punch": "impacts/impact-light-firm",                   # zoom punch on a key word
+    "countup": "data/data-countup-short",                   # a number rolling up
+    "tick": "data/data-tick",                               # checklist ticks
 }
 
 
@@ -480,7 +482,8 @@ SFX_MIX = {"click": (0.7, 0.5), "whoosh": (0.45, 0.9), "whip": (0.45, 0.6), "swo
            "zip": (0.4, 0.6), "suck": (0.5, 1.2), "boom": (0.75, 2.5), "subdrop": (0.6, 1.8),
            "hit": (0.6, 1.0), "sparkle": (0.35, 1.4), "pop": (0.45, 0.5), "impact": (0.75, 3.0),
            "riser": (0.5, 2.2), "ding": (0.55, 2.5), "typing": (0.3, 9.0), "money": (0.5, 1.5),
-           "glitch": (0.4, 0.8), "punch": (0.4, 0.6)}
+           "glitch": (0.4, 0.8), "punch": (0.4, 0.6),
+           "countup": (0.45, 1.2), "tick": (0.5, 0.4)}
 
 
 def sfx_mix(events: list[tuple[str, float]], settings: Settings) -> tuple[list[str], str, int] | None:
