@@ -97,10 +97,11 @@ style:
 video:
   orientation: vertical          # vertical (Reels/Shorts/TikTok) or horizontal (YouTube long-form)
   target_seconds: 40            # 30-45s performs best for Reels/Shorts
-  punch_in_zoom: 1.15            # every other talking shot zooms in; 1.0 turns it off
-  caption_words: 3               # words per caption flash
+  punch_in_zoom: 1.10            # every other talking shot zooms in; 1.0 turns it off
+  caption_words: 5               # words per caption (shown as two short lines)
   # Brand colours (Muniss: white, emerald green and gold, with a little red). Headlines sit on
-  # emerald, numbers glow gold, loss/mistake words turn red, your bubble has a gold ring.
+  # Step badges are emerald with a gold ring, keywords glow gold, loss/mistake words turn red,
+  # your bubble has a gold ring.
   brand:
     white: "#FFFFFF"
     emerald: "#047857"
@@ -108,21 +109,24 @@ video:
     red: "#C8102E"
     dark: "#022C22"
   caption_color: "#FFFFFF"       # bold white captions...
-  # Short-form energy effects (each can be turned off):
+  # Editing style. The default is clean and premium: steady cuts, Inter captions with gold
+  # keywords, a STEP badge that stays through each point, soft music that dips while you speak.
+  # For a louder style, turn on zoom_punch (e.g. 0.08), flash, headline_pop, caption_pop, progress_bar.
   effects:
-    zoom_punch: 0.10             # every cut starts zoomed in and settles; 0 = off
-    flash: true                  # quick white flash on each cut
-    headline_pop: true           # headlines pop in
-    caption_pop: true            # caption groups pop in
+    zoom_punch: 0
+    flash: false
+    headline_pop: false
+    caption_pop: false
     highlight_color: "#D4AF37"   # ...with numbers, money and KEYWORDS in gold
     warning_color: "#C8102E"     # ...and loss / mistake words in red
-    sfx: true                    # whoosh on cuts, pop on headlines, impact on the hook, ding at the end
-    sfx_volume: 0.6              # your own sounds in assets/sfx/ (whoosh.wav, pop.wav...) replace the built-in ones
-    progress_bar: true           # thin bar along the top that fills as the video plays
+    sfx: true                    # plays only real files you put in assets/sfx/ (whoosh, pop, impact, ding)
+    sfx_volume: 0.5
+    music_duck: true             # music dips while you speak
+    progress_bar: false
     progress_color: "#D4AF37"
-  caption_size: 18
-  caption_font: "DejaVu Sans"
-  headline_font_file: "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+  caption_size: 13
+  caption_font: "Inter Display ExtraBold"
+  headline_font_file: ""           # empty = Inter Display ExtraBold
   music: ""                      # file name in assets/music/, e.g. "upbeat.mp3"
   music_volume: 0.12
   avatar_background_color: ""    # e.g. "#0F172A"; empty keeps the background from your footage

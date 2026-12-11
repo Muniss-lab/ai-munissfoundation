@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import effects
+from . import effects, motion
 from .broll import fetch_broll
 from .media import duration, run_ffmpeg, size
 from .models import Scene, VideoPlan, Visual
@@ -23,9 +23,11 @@ ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv
 
 def edit_video(plan: VideoPlan, settings: Settings, work: Path,
                avatar_clips: list[Path | None], audio: list[Path] | None,
-               word_times: list[tuple[float, float, str]] | None = None) -> Path:
+               word_times: list[tuple[float, float, str]] | None = None,
+               overlays: list[dict] | None = None) -> Path:
     """word_times: (start, end, word) on the final timeline, e.g. from a transcript of your own
-    recording; captions then follow your actual speech instead of being spread evenly."""
+    recording; captions then follow your actual speech instead of being spread evenly.
+    overlays: motion-graphic text on the final timeline (see motion.py)."""
     vertical = settings.video.get("orientation", "vertical") != "horizontal"
     W, H = (1080, 1920) if vertical else (1920, 1080)
     seg_dir = work / "segments"
@@ -55,7 +57,8 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
     events = (effects.sfx_events(starts, [bool(s.on_screen_text) for s in plan.scenes], sum(durations))
               if effects.config(settings).get("sfx") else [])
     final = work / "final.mp4"
-    _finish(joined, subs, final, settings, W, sum(durations), events)
+    graphics = motion.overlay_filters(overlays or [], settings, W, H, work)
+    _finish(joined, subs, final, settings, W, sum(durations), events, graphics)
     return final
 
 
@@ -123,17 +126,40 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
 
 
 def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settings) -> str:
-    """drawtext filter for the scene's on-screen text (read from a file to avoid escaping issues)."""
+    """On-screen text, clean style: 'Step 2: One simple rule' becomes a gold-ringed STEP 2 badge with
+    the title under it; other text is a bold title near the top. Text is read from files, so no
+    escaping problems; expansion=none shows '%' literally."""
     if not scene.on_screen_text:
         return ""
-    font = settings.video.get("headline_font_file") or FONT
-    f = work / f"headline_{i:02d}.txt"
-    f.write_text(scene.on_screen_text)
-    # Shrink long headlines so they stay inside the frame.
-    size = int(min(W * 0.06, W * 0.9 / max(1, len(scene.on_screen_text) * 0.6)))
-    # expansion=none: show "%" literally (otherwise "40%" is parsed as a format code and dropped).
-    return (f",drawtext=fontfile={font}:textfile={f.resolve()}:expansion=none:fontcolor=white:fontsize={effects.headline_size(size, settings)}"
-            f":box=1:boxcolor={effects.brand(settings)['emerald']}@0.92:boxborderw={size // 3}:x=(w-text_w)/2:y=h*0.14")
+    fx, brand = effects.config(settings), effects.brand(settings)
+    badge, title = effects.split_badge(scene.on_screen_text)
+    out = ""
+    # Soft entrance: fade in and rise a little over 0.3 s (or the louder 'pop' if switched on).
+    fade = "alpha='min(1,t/0.3)'"
+    rise = "+28*max(0,1-t/0.3)"
+    y0 = int(H * 0.085)
+    if badge:
+        bf = work / f"badge_{i:02d}.txt"
+        bf.write_text(badge)
+        bs = int(W * 0.042)
+        bw, bh = int(bs * (len(badge) * 0.68 + 2.2)), int(bs * 2.0)
+        bx = (W - bw) // 2
+        out += (f",drawbox=x={bx - 4}:y={y0 - 4}:w={bw + 8}:h={bh + 8}:color={brand['gold']}:t=fill"
+                f",drawbox=x={bx}:y={y0}:w={bw}:h={bh}:color={brand['emerald']}:t=fill"
+                f",drawtext=fontfile={effects.BADGE_FONT}:textfile={bf.resolve()}:expansion=none"
+                f":fontcolor={brand['gold']}:fontsize={bs}:x=(w-text_w)/2:y={y0}+({bh}-text_h)/2")
+        y0 += bh + int(H * 0.02)
+    if title:
+        f = work / f"headline_{i:02d}.txt"
+        f.write_text(title)
+        size = int(min(W * 0.07, W * 0.92 / max(1, len(title) * 0.55)))
+        font = settings.video.get("headline_font_file") or effects.TITLE_FONT
+        fs = effects.headline_size(size, settings) if fx.get("headline_pop") else str(size)
+        out += (f",drawtext=fontfile={font}:textfile={f.resolve()}:expansion=none:fontcolor={brand['white']}"
+                f":fontsize={fs}:shadowcolor=black@0.55:shadowx=0:shadowy={max(2, size // 14)}"
+                f":borderw={max(1, size // 30)}:bordercolor=black@0.35"
+                f":x=(w-text_w)/2:y='{y0}{rise}':{fade}")
+    return out
 
 
 def _timed_chunks(words: list[tuple[float, float, str]], per: int) -> list[tuple[float, float, str]]:
@@ -167,10 +193,10 @@ def _caption_chunks(plan: VideoPlan, durations: list[float], words_per_caption: 
 
 
 def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, total: float,
-            sfx_events: list[tuple[str, float]]) -> None:
+            sfx_events: list[tuple[str, float]], graphics: str = "") -> None:
     """Burn in captions, add the progress bar, and mix voice + music + sound effects."""
     inputs = ["-i", joined.name]
-    vchain = f"[0:v]subtitles={subs.name}"
+    vchain = f"[0:v]{graphics.lstrip(',')}{',' if graphics else ''}subtitles={subs.name}"
     bar = effects.progress_bar(settings, total, W)
     graph = []
     if bar:
@@ -180,26 +206,37 @@ def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, t
     else:
         graph.append(f"{vchain}[v]")
 
-    mixes = ["[0:a]"]
+    mixes = ["[voice]"]
+    duck = effects.config(settings).get("music_duck", True)
     music = settings.video.get("music")
     music_path = (settings.assets_dir / "music" / music) if music else None
     if music_path and music_path.exists():
         idx = inputs.count("-i")
         inputs += ["-stream_loop", "-1", "-i", str(music_path.resolve())]
-        graph.append(f"[{idx}:a]volume={settings.video.get('music_volume', 0.12)}[m]")
+        vol = settings.video.get("music_volume", 0.12)
+        if duck:  # music dips while you speak and comes back up in the pauses
+            graph.append("[0:a]asplit=2[voice][key]")
+            graph.append(f"[{idx}:a]volume={vol * 2.2}[m0];"
+                         "[m0][key]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=400[m]")
+        else:
+            graph.append(f"[{idx}:a]volume={vol}[m]")
         mixes.append("[m]")
-    if sfx_events:
+    sfx = effects.sfx_mix(sfx_events, settings) if sfx_events else None
+    if sfx:
         idx = inputs.count("-i")
-        sfx_in, sfx_graph, n = effects.sfx_mix(sfx_events, settings)
+        sfx_in, sfx_graph, n = sfx
         for k in range(n):
             sfx_graph = sfx_graph.replace(f"[IN{k}]", f"[{idx + k}:a]")
         inputs += sfx_in
         graph.append(sfx_graph)
         mixes.append("[sfx]")
+    if not any(g.startswith("[0:a]asplit") for g in graph):
+        graph.append("[0:a]anull[voice]")
     if len(mixes) > 1:
         graph.append(f"{''.join(mixes)}amix=inputs={len(mixes)}:duration=first:normalize=0[a]")
         amap = "[a]"
     else:
-        amap = "0:a"
+        graph.append("[voice]anull[a]")
+        amap = "[a]"
     run_ffmpeg([*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-map", amap,
                 *ENCODE, "-t", f"{total:.3f}", "-movflags", "+faststart", final.name], cwd=joined.parent)

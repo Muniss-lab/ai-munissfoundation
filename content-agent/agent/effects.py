@@ -1,9 +1,13 @@
-"""Short-form "energy" effects: zoom punches, flashes, pop-in text, animated captions, sound effects,
-progress bar. Settings live in config.yaml under video.effects; each one can be turned off.
+"""Editing style for short videos. Settings live in config.yaml under video.effects.
 
-Sound effects are generated with FFmpeg the first time (whoosh, pop, impact, ding). To use better
-ones, drop your own files with the same names (whoosh.wav, pop.wav, impact.wav, ding.wav) in
-assets/sfx/; yours are used instead.
+The default is a clean, premium look (like well-edited coaching Shorts): steady cuts, a modern bold
+caption font with coloured keywords, a step badge that stays on screen through each point, and soft
+music under the voice. Zoom punches, flashes, pop-in text and a progress bar can be switched on for a
+louder style.
+
+Sound effects play only from real files you add to assets/sfx/ (whoosh, pop, impact, ding; .wav,
+.mp3 or .m4a), e.g. free ones from pixabay.com/sound-effects. Set sfx_generated: true to use basic
+FFmpeg-made sounds instead (they sound cheap; testing only).
 """
 from __future__ import annotations
 
@@ -26,16 +30,23 @@ RED_WORDS = {"stop", "stops", "stopped", "lost", "lose", "losing", "loss", "fail
              "never", "mistake", "mistakes", "wrong", "competitor", "competitors", "expensive", "stuck",
              "waste", "wasted", "problem", "dead", "late", "missed", "burnout"}
 
+FONTS = "/usr/share/fonts/opentype/inter"
+TITLE_FONT = f"{FONTS}/InterDisplay-ExtraBold.otf"
+BADGE_FONT = f"{FONTS}/InterDisplay-Black.otf"
+CAPTION_FONT = "Inter Display ExtraBold"
+
 DEFAULTS = {
-    "zoom_punch": 0.10,     # each cut starts this much zoomed in and settles in 0.35 s; 0 turns it off
-    "flash": True,          # short white flash on each cut
-    "headline_pop": True,   # headlines pop in (grow and settle) instead of just appearing
-    "caption_pop": True,    # each caption group pops in
+    "zoom_punch": 0,        # louder style: each cut starts zoomed in and settles (e.g. 0.08)
+    "flash": False,         # louder style: short white flash on each cut
+    "headline_pop": False,  # louder style: headlines pop in; default is a soft fade and slide
+    "caption_pop": False,   # louder style: caption groups pop in; default is a quick fade
     "highlight_color": BRAND["gold"],  # numbers, money and keywords in captions
     "warning_color": BRAND["red"],     # loss / mistake words in captions
     "sfx": True,            # whoosh on cuts, pop on headlines, impact on the hook, ding at the end
-    "sfx_volume": 0.6,
-    "progress_bar": True,   # thin bar at the top that fills as the video plays (keeps people watching)
+    "sfx_generated": False, # True: use FFmpeg-made sounds when you have no files in assets/sfx/
+    "sfx_volume": 0.5,
+    "music_duck": True,     # music dips automatically while you speak
+    "progress_bar": False,  # thin bar at the top that fills as the video plays
     "progress_color": BRAND["gold"],
 }
 
@@ -85,6 +96,16 @@ def entry(settings: Settings, W: int, H: int) -> str:
     return out
 
 
+BADGE = re.compile(r"^\s*((?:step|mistake|point|tip|rule|day|secret|reason)\s*\d+(?:\s*/\s*\d+)?)\s*[:\-]?\s*(.*)$",
+                   re.IGNORECASE)
+
+
+def split_badge(text: str) -> tuple[str | None, str]:
+    """'Step 2: One simple rule' -> ('STEP 2', 'One simple rule'); other text has no badge."""
+    m = BADGE.match(text or "")
+    return (m.group(1).upper(), m.group(2)) if m else (None, text)
+
+
 def headline_size(base: int, settings: Settings) -> str:
     """drawtext fontsize: grows from half size, overshoots a little, settles (a 'pop')."""
     if not config(settings).get("headline_pop"):
@@ -121,17 +142,18 @@ def ass_captions(chunks: list[tuple[float, float, str]], settings: Settings, W: 
     base = ass_colour(v.get("caption_color", "#FFFFFF"))
     hi = ass_colour(fx.get("highlight_color", BRAND["gold"]))
     red = ass_colour(fx.get("warning_color", BRAND["red"]))
-    font = v.get("caption_font", "DejaVu Sans")
+    font = v.get("caption_font") or CAPTION_FONT
     size = int(H * float(v.get("caption_size", 18)) / 288)  # same visual size as the old SRT captions
     margin = int(H * (0.24 if H > W else 0.10))
-    pop = r"{\fscx60\fscy60\t(0,90,\fscx112\fscy112)\t(90,160,\fscx100\fscy100)}" if fx.get("caption_pop") else ""
+    pop = (r"{\fscx60\fscy60\t(0,90,\fscx112\fscy112)\t(90,160,\fscx100\fscy100)}" if fx.get("caption_pop")
+           else r"{\fad(70,0)}")
     head = (
         "[Script Info]\nScriptType: v4.00+\nPlayResX: {W}\nPlayResY: {H}\nWrapStyle: 0\n\n"
         "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
         "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, "
         "Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: Default,{font},{size},{base},{base},&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,"
-        f"{max(3, size // 9)},{max(2, size // 18)},2,{W // 12},{W // 12},{margin},1\n\n"
+        f"Style: Default,{font},{size},{base},{base},&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,"
+        f"{max(2, size // 16)},{max(2, size // 14)},2,{W // 12},{W // 12},{margin},1\n\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     ).format(W=W, H=H)
     lines = []
@@ -140,6 +162,9 @@ def ass_captions(chunks: list[tuple[float, float, str]], settings: Settings, W: 
             colour = hi if emphasis(w) else red if warning(w) else None
             return r"{\c" + colour + "&}" + w + r"{\c" + base + "&}" if colour else w
         words = [paint(w) for w in text.replace("{", "(").replace("}", ")").split()]
+        if len(words) > 3:  # two short lines read faster than one long one
+            half = (len(words) + 1) // 2
+            words = words[:half] + [r"\N" + words[half]] + words[half + 1:]
         lines.append(f"Dialogue: 0,{_ass_ts(start)},{_ass_ts(end)},Default,,0,0,0,,{pop}{' '.join(words)}")
     return head + "\n".join(lines) + "\n"
 
@@ -153,14 +178,16 @@ def _ass_ts(s: float) -> str:
 
 
 # --- sound -------------------------------------------------------------------------------------
-def sfx_file(name: str, settings: Settings) -> Path:
+def sfx_file(name: str, settings: Settings) -> Path | None:
     folder = settings.assets_dir / "sfx"
     folder.mkdir(parents=True, exist_ok=True)
     for ext in (".wav", ".mp3", ".m4a"):
         own = folder / f"{name}{ext}"
         if own.exists():
             return own
-    out = folder / f"{name}.wav"
+    if not config(settings).get("sfx_generated"):
+        return None
+    out = folder / f".generated-{name}.wav"
     src, secs = SFX[name]
     run_ffmpeg(["-f", "lavfi", "-i", src, "-t", f"{secs}", "-ar", "48000", "-ac", "2", str(out)])
     return out
@@ -178,8 +205,12 @@ def sfx_events(starts: list[float], has_headline: list[bool], total: float) -> l
     return events
 
 
-def sfx_mix(events: list[tuple[str, float]], settings: Settings) -> tuple[list[str], str, int]:
-    """Inputs and an audio filter that mixes the events into one track labelled [sfx]."""
+def sfx_mix(events: list[tuple[str, float]], settings: Settings) -> tuple[list[str], str, int] | None:
+    """Inputs and an audio filter that mixes the events into one track labelled [sfx]
+    (None when there are no sound files to play)."""
+    events = [e for e in events if sfx_file(e[0], settings)]
+    if not events:
+        return None
     names = sorted({n for n, _ in events})
     inputs, index = [], {}
     for n in names:
