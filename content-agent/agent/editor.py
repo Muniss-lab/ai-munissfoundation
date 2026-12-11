@@ -8,6 +8,8 @@ then adds on-screen headlines, joins the segments, burns in captions and mixes b
 """
 from __future__ import annotations
 
+import subprocess
+import sys
 from pathlib import Path
 
 from . import effects, motion
@@ -62,7 +64,8 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
     events += [(n, float(at)) for n, at in (extra_sfx or [])]
     final = work / "final.mp4"
     graphics = motion.overlay_filters(overlays or [], settings, W, H, work)
-    _finish(joined, subs, final, settings, W, sum(durations), events, graphics)
+    footer = motion.footer_filters(settings, W, H, work)
+    _finish(joined, subs, final, settings, W, sum(durations), events, graphics, starts[1:], footer)
     return final
 
 
@@ -70,14 +73,30 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
                    W: int, H: int, settings: Settings, work: Path, i: int) -> None:
     fill = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
     headline = _headline(scene, work, i, W, H, settings)
-    entry = effects.entry(settings, W, H)  # zoom punch + flash at the start of every cut
+    # zoom punch / flash (louder style) and the zoom-blur transition at both ends of every cut
+    entry = effects.entry(settings, W, H) + effects.transition(settings, d, W, H)
+    grade = effects.grade(settings)
+
+    if scene.visual == Visual.avatar and scene.background and clip is not None:
+        # Cut you out of your room and stand you in front of the background image.
+        bg = Path(scene.background)
+        bg = bg if bg.is_absolute() else settings.assets_dir / "backgrounds" / bg
+        mask = work / f"mask_{i:02d}.mp4"
+        if not mask.exists():
+            py = settings.video.get("cutout_python") or sys.executable
+            subprocess.run([py, "-m", "agent.cutout", str(clip.resolve()), str(mask.resolve()),
+                            str((settings.assets_dir / "models").resolve())],
+                           cwd=Path(__file__).resolve().parent.parent, check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        clip = motion.presenter_scene(clip, mask, bg, d, work / f"presenter_{i:02d}.mp4", settings, W, H)
+        grade = ""  # already graded
 
     if scene.visual == Visual.avatar or (scene.visual == Visual.screen and not scene.screen_asset):
         inputs = ["-i", str(clip)]
         # Fast-paced style: every other talking shot is a tighter "punch-in" framing.
         zoom = float(settings.video.get("punch_in_zoom", 1.0))
         punch = f",crop=iw/{zoom}:ih/{zoom},scale={W}:{H}" if zoom > 1 and i % 2 == 1 else ""
-        graph = f"[0:v]{fill}{punch}{entry}{headline}[v]"
+        graph = f"[0:v]{fill}{punch}{grade}{entry}{headline}[v]"
         amap = "0:a"
     elif scene.visual == Visual.broll:
         broll = fetch_broll(scene.broll_query or scene.text[:40], settings,
@@ -119,9 +138,9 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
         graph = (
             screen_graph +
             f"[1:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-            f"crop={side}:{side}:{cx}:{cy},scale={b}:{b},pad={b + 12}:{b + 12}:6:6:color={effects.brand(settings)['gold']}[me];"
+            f"crop={side}:{side}:{cx}:{cy}{grade},scale={b}:{b},pad={b + 12}:{b + 12}:6:6:color={effects.brand(settings)['gold']}[me];"
             # bottom-right, below the captions and clear of the headline at the top
-            f"[bg][me]overlay=W-w-40:H-h-60{entry}{headline}[v]"
+            f"[bg][me]overlay=W-w-40:H-h-{int(H * 0.09)}{entry}{headline}[v]"
         )
         amap = "1:a"
 
@@ -197,16 +216,32 @@ def _caption_chunks(plan: VideoPlan, durations: list[float], words_per_caption: 
 
 
 def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, total: float,
-            sfx_events: list[tuple[str, float]], graphics: str = "") -> None:
-    """Burn in captions, add the progress bar, and mix voice + music + sound effects."""
+            sfx_events: list[tuple[str, float]], graphics: str = "", cuts: list[float] | None = None,
+            footer: str = "") -> None:
+    """Light leaks on the cuts, overlays, captions, brand bar and progress bar; then mix voice + music +
+    sound effects."""
     inputs = ["-i", joined.name]
-    vchain = f"[0:v]{graphics.lstrip(',')}{',' if graphics else ''}subtitles={subs.name}"
-    bar = effects.progress_bar(settings, total, W)
     graph = []
+    src = "[0:v]"
+    cuts = [c for c in (cuts or []) if 0.2 < c < total - 0.5]
+    if cuts and effects.config(settings).get("light_leak"):
+        # One light-leak image, faded in and out, laid over every cut ("screen"-style warm wash).
+        leak = motion.light_leak_png(joined.parent / "leak.png", W, int(W * 16 / 9) if W < 1500 else 1080)
+        inputs += ["-loop", "1", "-t", "0.6", "-i", leak.name]
+        n = len(cuts)
+        graph.append(f"[1:v]format=rgba,fade=t=in:d=0.15:alpha=1,fade=t=out:st=0.2:d=0.4:alpha=1,"
+                     f"split={n}" + "".join(f"[l{k}]" for k in range(n)))
+        for k, c in enumerate(cuts):
+            graph.append(f"[l{k}]setpts=PTS-STARTPTS+{max(0.0, c - 0.15):.3f}/TB[lt{k}]")
+            graph.append(f"{src}[lt{k}]overlay=0:0:eof_action=pass:format=auto[lk{k}]")
+            src = f"[lk{k}]"
+    vchain = f"{src}{graphics.lstrip(',')}{',' if graphics else ''}subtitles={subs.name}{footer}"
+    bar = effects.progress_bar(settings, total, W)
     if bar:
+        bar_idx = inputs.count("-i")
         inputs += bar[0]
         graph.append(f"{vchain}[sv]")
-        graph.append(f"[sv][1:v]{bar[1]}[v]")
+        graph.append(f"[sv][{bar_idx}:v]{bar[1]}[v]")
     else:
         graph.append(f"{vchain}[v]")
 

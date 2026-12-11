@@ -48,6 +48,14 @@ DEFAULTS = {
     "music_duck": True,     # music dips automatically while you speak
     "progress_bar": False,  # thin bar at the top that fills as the video plays
     "progress_color": BRAND["gold"],
+    # Cinematic finish
+    "grade": True,          # film look on your footage: contrast, warm highlights, cool shadows, grain, vignette
+    "transition": "zoomblur",  # every cut: zoom + motion blur + light flash ("zoomblur") or "none"
+    "shake": True,          # camera shake when a big number / ring scene lands
+    "glow_color": BRAND["gold"],  # outline glow around you when you are cut out over a background
+    "light_leak": True,     # warm orange/pink light wash across every cut, like film light leaks
+    "footer_text": "",      # brand bar along the bottom, e.g. "Authored by <your name>"; empty = no bar
+    "footer_right": "",     # right-hand text in the bar, e.g. your company name
 }
 
 SFX = {
@@ -123,6 +131,38 @@ def entry(settings: Settings, W: int, H: int) -> str:
     if fx.get("flash"):
         out += ",fade=t=in:st=0:d=0.12:color=white"
     return out
+
+
+def grade(settings: Settings) -> str:
+    """Cinematic colour grade for phone footage (comma-prefixed filters), or '' if switched off."""
+    if not config(settings).get("grade"):
+        return ""
+    return (",eq=contrast=1.09:saturation=1.12:gamma=0.97,"
+            "colorbalance=rs=-0.03:bs=0.04:rm=0.02:bm=-0.01:rh=0.05:gh=0.01:bh=-0.05,"
+            "vignette=PI/5,noise=alls=5:allf=t")
+
+
+def transition(settings: Settings, d: float, W: int, H: int) -> str:
+    """Zoom-blur transition built into each segment (comma-prefixed): it starts pushed in, blurred and
+    bright, and settles in 0.2 s; it ends by pushing in again with blur. Two segments back to back read
+    as one fast 'whip' between shots. The timeline does not change, so captions stay in sync."""
+    if config(settings).get("transition") != "zoomblur" or d < 0.8:
+        return ""
+    end = d - 0.16
+    k = f"(1+0.22*pow(max(0,1-t/0.2),2)+0.22*pow(max(0,(t-{end:.3f})/0.16),2))"
+    return (f",scale=w='trunc({W}*{k}/2)*2':h='trunc({H}*{k}/2)*2':eval=frame,crop={W}:{H},setsar=1,"
+            f"gblur=sigma=16:steps=2:enable='lt(t,0.09)+gt(t,{d - 0.07:.3f})',"
+            f"eq=brightness='0.22*max(0,1-t/0.12)':eval=frame")
+
+
+def shake(settings: Settings, W: int, H: int, at: float = 0.0, amount: int = 18) -> str:
+    """Camera shake that dies out over 0.5 s from `at` seconds into the segment (comma-prefixed)."""
+    if not config(settings).get("shake"):
+        return ""
+    decay = f"max(0,1-(t-{at})/0.5)*gte(t,{at})"
+    pad = int(amount * 2.5) // 2 * 2
+    return (f",scale={W + pad}:{H + int(pad * H / W) // 2 * 2},"
+            f"crop={W}:{H}:x='(iw-ow)/2+{amount}*sin(t*71)*{decay}':y='(ih-oh)/2+{amount}*cos(t*89)*{decay}'")
 
 
 BADGE = re.compile(r"^\s*((?:step|mistake|point|tip|rule|day|secret|reason)\s*\d+(?:\s*/\s*\d+)?)\s*[:\-]?\s*(.*)$",

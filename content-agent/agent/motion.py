@@ -14,6 +14,7 @@ from pathlib import Path
 from . import effects
 from .settings import Settings
 
+EMERALD_FACE = "#19C27A"  # a brighter emerald for big keywords, so they glow on screen
 EMPHASIS_FONT = "/usr/share/fonts/truetype/freefont/FreeSerifBoldItalic.ttf"
 
 
@@ -29,9 +30,14 @@ def overlay_filters(overlays: list[dict], settings: Settings, W: int, H: int, wo
         rise = f"30*max(0,1-(t-{s})/0.3)"
         common = f":textfile={f.resolve()}:expansion=none:enable='between(t,{s},{e})':{fade}"
         if o.get("style") == "emphasis":
-            size = int(min(W * 0.17, W * 0.9 / max(1, len(o["text"]) * 0.42)))
-            out += (f",drawtext=fontfile={EMPHASIS_FONT}{common}:fontsize={size}:fontcolor={brand['gold']}"
-                    f":shadowcolor=black@0.6:shadowx=0:shadowy={size // 18}"
+            # big 3D keyword: bright emerald face, darker extruded side, thin light edge
+            text = o["text"].upper()
+            f.write_text(text)
+            size = int(min(W * 0.15, W * 0.9 / max(1, len(text) * 0.62)))
+            depth = max(4, size // 12)
+            out += (f",drawtext=fontfile={effects.BADGE_FONT}{common}:fontsize={size}:fontcolor={EMERALD_FACE}"
+                    f":borderw={max(2, size // 40)}:bordercolor=#E8FFF4"
+                    f":shadowcolor={brand['dark']}:shadowx=0:shadowy={depth}"
                     f":x=(w-text_w)/2:y='h*0.79+{rise}'")
         else:  # "top": item above the head, spread across slots
             n, slot = int(o.get("slots", 1)), int(o.get("slot", 0))
@@ -71,7 +77,8 @@ def ring_scene(text: str, label: str, secs: float, out: Path, settings: Settings
         f"drawtext=fontfile={effects.TITLE_FONT}:textfile={txt.resolve()}:expansion=none:fontsize={ts}"
         f":fontcolor=white:x=(w-text_w)/2:y=(h-text_h)/2:alpha='min(1,max(0,(t-0.3)/0.3))',"
         f"drawtext=fontfile={effects.TITLE_FONT}:textfile={lab.resolve()}:expansion=none:fontsize={int(W * 0.045)}"
-        f":fontcolor=white:x=(w-text_w)/2:y=h*0.17:alpha='min(1,t/0.3)'[v]"
+        f":fontcolor=white:x=(w-text_w)/2:y=h*0.17:alpha='min(1,t/0.3)'"
+        f"{effects.shake(settings, W, H, at=0.4)}[v]"  # the camera jolts as the ring lands
     )
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c=black:s={W}x{H}:d={secs:.2f}:r=30",
                     "-loop", "1", "-i", str(png), "-filter_complex", graph, "-map", "[v]", "-t", f"{secs:.2f}",
@@ -79,25 +86,32 @@ def ring_scene(text: str, label: str, secs: float, out: Path, settings: Settings
     return out
 
 
-def glow_title_png(text: str, out: Path, settings: Settings, W: int = 1080, colour: str | None = None) -> Path:
-    """A neon-style title (big uppercase text with a soft coloured glow) as a transparent PNG."""
+def glow_title_png(text: str, out: Path, settings: Settings, W: int = 1080, colour: str | None = None,
+                   depth: int | None = None) -> Path:
+    """A 3D neon-style title as a transparent PNG: big uppercase letters with a darker extruded side
+    (depth in pixels), a bright face and a soft coloured glow."""
     from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
     colour = colour or "#" + effects.brand(settings)["gold"][2:]
     text = text.upper()
     size = int(min(W * 0.16, W * 0.88 / max(1, len(text) * 0.62)))
+    depth = max(4, size // 14) if depth is None else depth
     font = ImageFont.truetype(effects.BADGE_FONT, size)
     box = ImageDraw.Draw(Image.new("L", (1, 1))).textbbox((0, 0), text, font=font)
     pad = size // 2
-    w, h = box[2] - box[0] + 2 * pad, box[3] - box[1] + 2 * pad
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    w, h = box[2] - box[0] + 2 * pad, box[3] - box[1] + 2 * pad + depth
+    x0, y0 = pad - box[0], pad - box[1]
     glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).text((pad - box[0], pad - box[1]), text, font=font, fill=colour)
-    glow = glow.filter(ImageFilter.GaussianBlur(size // 6))
+    ImageDraw.Draw(glow).text((x0, y0 + depth // 2), text, font=font, fill=colour)
+    glow = glow.filter(ImageFilter.GaussianBlur(size // 5))
+    img = Image.alpha_composite(Image.new("RGBA", (w, h), (0, 0, 0, 0)), glow)
     img = Image.alpha_composite(img, glow)
-    img = Image.alpha_composite(img, glow)  # stronger glow
-    ImageDraw.Draw(img).text((pad - box[0], pad - box[1]), text, font=font, fill="#FFF6D6",
-                             stroke_width=max(1, size // 40), stroke_fill=colour)
+    d = ImageDraw.Draw(img)
+    r, g, b = (int(colour[k:k + 2], 16) for k in (1, 3, 5))
+    for k in range(depth, 0, -1):  # extruded side, darker towards the back
+        f = 0.35 + 0.3 * (1 - k / depth)
+        d.text((x0, y0 + k), text, font=font, fill=(int(r * f), int(g * f), int(b * f), 255))
+    d.text((x0, y0), text, font=font, fill="#FFD84A", stroke_width=max(1, size // 45), stroke_fill="#FFF3C4")
     img.save(out)
     return out
 
@@ -127,4 +141,73 @@ def image_scene(image: Path, secs: float, out: Path, settings: Settings, move: s
         graph += "[v]"
     subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[v]",
                     "-t", f"{secs:.2f}", "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)], check=True)
+    return out
+
+
+def presenter_scene(clip: Path, mask: Path, background: Path, secs: float, out: Path, settings: Settings,
+                    W: int = 1080, H: int = 1920, scale: float = 0.9, extra: str = "") -> Path:
+    """You, cut out of your room, standing in front of a cinematic background with a soft glowing
+    outline. The background drifts in slowly with a shallow-focus blur, so the shot is never static.
+    `extra` is more filters (comma-prefixed) applied to the finished frame, e.g. a transition.
+    Audio is taken from `clip`."""
+    frames = max(1, int(secs * 30))
+    glow = effects.config(settings).get("glow_color") or effects.brand(settings)["gold"]
+    pw, ph = int(W * scale) // 2 * 2, int(H * scale) // 2 * 2
+    graph = (
+        # background: slow push-in, graded, slightly out of focus and darker so you stand out
+        f"[2:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
+        f"zoompan=z='1.04+0.10*on/{frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d={frames}:s={W}x{H}:fps=30,"
+        "gblur=sigma=3,eq=brightness=-0.06:contrast=1.05:saturation=1.1,vignette=PI/4,setsar=1[bg];"
+        # you: graded, masked
+        f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}{effects.grade(settings)},"
+        f"scale={pw}:{ph},format=yuva420p[p];"
+        f"[1:v]scale={pw}:{ph},format=gray,split[m1][m2];"
+        "[p][m1]alphamerge[pa];"
+        # glow: the mask spread out and blurred, coloured
+        f"[m2]gblur=sigma=14,lut=y='min(255,val*2.2)'[gm];"
+        f"color=c={glow}:s={pw}x{ph}:r=30,format=yuva420p[gc];[gc][gm]alphamerge[g];"
+        f"[bg][g]overlay=(W-w)/2:H-h:format=auto[b1];[b1][pa]overlay=(W-w)/2:H-h:format=auto,"
+        f"format=yuv420p{extra}[v]"
+    )
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(clip), "-i", str(mask), "-loop", "1", "-i",
+                    str(background), "-filter_complex", graph, "-map", "[v]", "-map", "0:a?", "-t", f"{secs:.3f}",
+                    "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", str(out)], check=True)
+    return out
+
+
+def light_leak_png(out: Path, W: int = 1080, H: int = 1920) -> Path:
+    """A warm film light leak (soft orange, pink and gold blobs) as a transparent PNG."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    img = Image.new("RGBA", (W // 4, H // 4), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    w, h = img.size
+    for (cx, cy, r, colour) in [(0.0, 0.25, 0.55, (255, 120, 40, 230)), (1.0, 0.55, 0.5, (255, 70, 140, 200)),
+                                (0.5, 0.0, 0.4, (255, 205, 90, 190)), (0.2, 0.95, 0.45, (255, 150, 60, 170))]:
+        R = r * w
+        d.ellipse([cx * w - R, cy * h - R, cx * w + R, cy * h + R], fill=colour)
+    img = img.filter(ImageFilter.GaussianBlur(w // 7)).resize((W, H))
+    img.save(out)
+    return out
+
+
+def footer_filters(settings: Settings, W: int, H: int, work: Path) -> str:
+    """Brand bar along the bottom (comma-prefixed drawbox/drawtext), or '' when footer_text is empty."""
+    fx, brand = effects.config(settings), effects.brand(settings)
+    left, right = fx.get("footer_text") or "", fx.get("footer_right") or ""
+    if not left:
+        return ""
+    bh = int(H * 0.055)
+    y = H - bh
+    size = int(bh * 0.36)
+    (work / "footer_l.txt").write_text(left)
+    (work / "footer_r.txt").write_text(right)
+    out = (f",drawbox=x=0:y={y}:w={W}:h={bh}:color={brand['dark']}@0.92:t=fill"
+           f",drawbox=x=0:y={y}:w={W}:h=4:color={brand['gold']}:t=fill"
+           f",drawtext=fontfile={effects.TITLE_FONT}:textfile={(work / 'footer_l.txt').resolve()}:expansion=none"
+           f":fontsize={size}:fontcolor={brand['gold']}:x={int(W * 0.05)}:y={y}+({bh}-text_h)/2")
+    if right:
+        out += (f",drawtext=fontfile={effects.TITLE_FONT}:textfile={(work / 'footer_r.txt').resolve()}"
+                f":expansion=none:fontsize={size}:fontcolor=white:x=w-text_w-{int(W * 0.05)}:y={y}+({bh}-text_h)/2")
     return out

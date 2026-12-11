@@ -39,6 +39,9 @@ class Scene(BaseModel):
     screen_asset: Optional[str] = Field(
         default=None, description="File name in assets/screen/, for visual=screen."
     )
+    background: Optional[str] = Field(
+        default=None, description="Image to put behind you (you are cut out of your room), for "
+                                  "visual=avatar. A path, or a file name in assets/backgrounds/.")
 
 
 class VideoPlan(BaseModel):

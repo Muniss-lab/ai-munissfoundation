@@ -5,3 +5,5 @@ python-dotenv>=1.0
 pyyaml>=6.0
 pytest>=8.0
 pillow>=10
+# optional: cut you out of your recording (python -m agent.cutout); also needs apt libegl1 libgles2
+# mediapipe>=0.10
