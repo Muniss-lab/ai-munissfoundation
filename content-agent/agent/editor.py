@@ -58,15 +58,45 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
               else _caption_chunks(plan, durations, n_words))
     subs.write_text(effects.ass_captions(chunks, settings, W, H), encoding="utf-8")
     starts = [sum(durations[:k]) for k in range(len(durations))]
-    events = (effects.sfx_events(starts, [bool(s.on_screen_text) for s in plan.scenes], sum(durations),
-                                 [s.visual != Visual.avatar for s in plan.scenes])
-              if effects.config(settings).get("sfx") else [])
+    if effects.config(settings).get("sfx"):
+        effects.make_sfx_variants(settings)  # only fills in sounds you don't have files for
+        events = effects.sfx_events(starts, [bool(s.on_screen_text) for s in plan.scenes], sum(durations),
+                                    [s.visual != Visual.avatar for s in plan.scenes],
+                                    [_kind(s) for s in plan.scenes],
+                                    [_kind(s) == "image" and bool((s.broll_query or "").split("|")[-1])
+                                     for s in plan.scenes])
+    else:
+        events = []
     events += [(n, float(at)) for n, at in (extra_sfx or [])]
     final = work / "final.mp4"
     graphics = motion.overlay_filters(overlays or [], settings, W, H, work)
     footer = motion.footer_filters(settings, W, H, work)
     _finish(joined, subs, final, settings, W, sum(durations), events, graphics, starts[1:], footer)
     return final
+
+
+def _kind(scene: Scene) -> str:
+    q = scene.broll_query or ""
+    if scene.visual == Visual.broll:
+        return "ring" if q.startswith("ring:") else "image" if q.startswith("img:") else "broll"
+    return "screen" if scene.visual == Visual.screen and scene.screen_asset else "avatar"
+
+
+def _cutaway(query: str, settings: Settings, out: Path, d: float) -> Path:
+    """B-roll for a scene. Besides stock-footage search words, two built-in kinds:
+      img:<image>|<move>|<title>   a still (e.g. AI-made) as a moving cinematic shot; move is
+                                   in/out/left/right; image is a path or a file in assets/images/
+      ring:<text>|<label>          big number or word in a glowing ring, with a camera jolt"""
+    if query.startswith("img:"):
+        name, move, title = (query[4:].split("|") + ["", ""])[:3]
+        image = Path(name)
+        if not image.is_absolute():
+            image = settings.assets_dir / "images" / (name if image.suffix else f"{name}.png")
+        return motion.image_scene(image, d + 0.5, out, settings, move or "in", title or None)
+    if query.startswith("ring:"):
+        text, label = (query[5:].split("|") + [""])[:2]
+        return motion.ring_scene(text, label, d + 0.5, out, settings)
+    return fetch_broll(query, settings, out, d)
 
 
 def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: Path,
@@ -99,8 +129,7 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
         graph = f"[0:v]{fill}{punch}{grade}{entry}{headline}[v]"
         amap = "0:a"
     elif scene.visual == Visual.broll:
-        broll = fetch_broll(scene.broll_query or scene.text[:40], settings,
-                            work / f"broll_{i:02d}.mp4", d)
+        broll = _cutaway(scene.broll_query or scene.text[:40], settings, work / f"broll_{i:02d}.mp4", d)
         inputs = ["-stream_loop", "-1", "-i", str(broll), "-i", str(voice)]
         bw, bh = size(broll)
         if bw / bh > 1.2 * W / H:

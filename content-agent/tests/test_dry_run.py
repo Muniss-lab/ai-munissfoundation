@@ -171,5 +171,10 @@ def test_effects_highlight_and_sound_timing():
     assert effects.emphasis("₹12") and effects.emphasis("crore,") and effects.emphasis("HOLIDAY")
     assert not effects.emphasis("business") and not effects.emphasis("I")
     events = effects.sfx_events([0.0, 3.0, 7.0], [True, False, True], 10.0)
-    assert ("impact", 0.0) in events and ("whoosh", 2.75) in events and ("pop", 7.05) in events
-    assert events[-1] == ("ding", 8.8)
+    assert ("impact", 0.0) in events and ("whoosh", 2.88) in events and ("whip", 6.88) in events
+    assert ("pop", 7.08) in events and events[-1] == ("ding", 8.8)
+    # a ring scene sucks in and lands with a boom; an image gets a shutter click and a hit for its title
+    events = effects.sfx_events([0.0, 3.0, 7.0], [False] * 3, 10.0, kinds=["avatar", "ring", "image"],
+                                titled=[False, False, True])
+    assert ("suck", 2.18) in events and ("boom", 3.38) in events
+    assert ("click", 7.03) in events and ("hit", 7.2) in events

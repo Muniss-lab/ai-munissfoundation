@@ -12,6 +12,7 @@ FFmpeg-made sounds instead (they sound cheap; testing only).
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 from .media import run_ffmpeg
@@ -70,6 +71,55 @@ SFX = {
 
 # Free sound-effect pack from Mixkit (mixkit.co, free for commercial use, no credit needed).
 # `python -m agent sfx` downloads these into assets/sfx/.
+# Default sound pack: wyzowl/sfx-kit on Hugging Face, CC0 (free for any use, no credit needed),
+# made for motion graphics. Our name -> file in the kit.
+SFX_KIT_URL = "https://huggingface.co/datasets/wyzowl/sfx-kit/resolve/main/sounds/"
+SFX_KIT = {
+    "impact": "cinematic-hits/cinematic-drum-massive",      # the hook
+    "whoosh": "whooshes/whoosh-fast-hard",                  # cuts (rotated with whip/swoosh/zip)
+    "whip": "swishes-and-zips/swish-hard",
+    "swoosh": "swipes/swipe-fast-firm",
+    "zip": "swishes-and-zips/zip-in-hard",
+    "suck": "reverse-whooshes/reverse-whoosh-medium-strong",  # sucks into a big reveal
+    "boom": "cinematic-hits/cinematic-slam-big",            # a big number lands
+    "subdrop": "booms-and-bass/bass-sub-drop-medium",       # low end under the boom
+    "hit": "impacts/impact-deep-hard",                      # a glowing title / keyword lands
+    "click": "mechanical/mechanical-shutter-light",         # camera shutter: photos appear
+    "pop": "pops/pop-medium-in",                            # badges and headlines
+    "riser": "risers-and-fallers/riser-2s-strong",          # build-up before the wow moment
+    "sparkle": "shimmers/shimmer-medium-sparkle",
+    "ding": "logo-stings/sting-warm-short",                 # the ending
+    "typing": "keyboard/keyboard-typing-quick-medium",      # lists and screens
+    "money": "money/money-register",
+    "glitch": "digital/digital-glitch-clear",
+}
+
+
+def download_sfx_kit(settings: Settings, force: bool = False) -> list[Path]:
+    """Download the CC0 kit sounds into assets/sfx/<name>.mp3, levelled to the same peak."""
+    import requests
+
+    folder = settings.assets_dir / "sfx"
+    folder.mkdir(parents=True, exist_ok=True)
+    saved = []
+    for name, path in SFX_KIT.items():
+        dest = folder / f"{name}.mp3"
+        if force or not dest.exists():
+            r = requests.get(f"{SFX_KIT_URL}{path}.wav", timeout=60)
+            r.raise_for_status()
+            raw = folder / f".{name}.wav"
+            raw.write_bytes(r.content)
+            out = subprocess.run(["ffmpeg", "-i", str(raw), "-af", "volumedetect", "-f", "null", "-"],
+                                 capture_output=True, text=True).stderr
+            peak = float(re.search(r"max_volume: (-?[\d.]+) dB", out).group(1))
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-af", f"volume={-3 - peak}dB",
+                            "-ar", "48000", "-b:a", "192k", str(dest)], check=True)
+            raw.unlink()
+        saved.append(dest)
+    return saved
+
+
+# Older pack (Mixkit free licence), kept as an alternative: `python -m agent sfx --mixkit`.
 MIXKIT_PACK = {
     "click": 1133,   # camera shutter click: photos and images appearing
     "whoosh": 1492,  # cinematic whoosh fast transition: cuts
@@ -262,25 +312,78 @@ def sfx_file(name: str, settings: Settings) -> Path | None:
     return out
 
 
+# Cinematic variations made from the pack with FFmpeg, so repeated moves don't all sound the same:
+# name -> (source sound, audio filter)
+SFX_VARIANTS = {
+    "whip": ("whoosh", "asetrate=48000*1.45,aresample=48000,highpass=f=300,atrim=0:0.55"),  # fast whip pan
+    "swoosh": ("whoosh", "asetrate=48000*0.8,aresample=48000,lowpass=f=6000"),             # deeper swoosh
+    "suck": ("whoosh", "areverse,afade=t=in:d=0.4"),                     # reverse whoosh into a reveal
+    "boom": ("impact", "asetrate=48000*0.72,aresample=48000,lowpass=f=900,volume=1.8"),   # sub boom
+    "hit": ("impact", "atrim=0:0.7,afade=t=out:st=0.4:d=0.3,highpass=f=80"),              # short punch
+    "sparkle": ("ding", "asetrate=48000*1.5,aresample=48000,atrim=0:0.9,afade=t=out:st=0.5:d=0.4"),
+}
+
+
+def make_sfx_variants(settings: Settings) -> list[Path]:
+    """Build the variations above next to the pack files (once)."""
+    folder = settings.assets_dir / "sfx"
+    made = []
+    for name, (src, flt) in SFX_VARIANTS.items():
+        dest, source = folder / f"{name}.mp3", folder / f"{src}.mp3"
+        if source.exists() and not dest.exists():
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-af", f"aresample=48000,{flt}",
+                            "-ar", "48000", str(dest)], check=True)
+        if dest.exists():
+            made.append(dest)
+    return made
+
+
+CUT_SOUNDS = ["whoosh", "whip", "swoosh", "zip"]  # rotated on plain cuts
+
+
 def sfx_events(starts: list[float], has_headline: list[bool], total: float,
-               cutaway: list[bool] | None = None) -> list[tuple[str, float]]:
-    """When each sound plays: impact on the hook, a camera click when a cutaway (image, B-roll, graphic)
-    appears, a whoosh on other cuts, a pop on each headline, a ding at the end."""
+               cutaway: list[bool] | None = None, kinds: list[str] | None = None,
+               titled: list[bool] | None = None) -> list[tuple[str, float]]:
+    """Sound design, one sound for every move:
+      the hook          impact
+      every cut         a whoosh, whip or swoosh (rotated) just before the cut
+      photo / image     camera shutter as it appears, a punch hit when its glowing title lands
+      ring (big number) reverse whoosh sucking into the cut, a sub boom as the ring lands and shakes
+      headline / badge  pop
+      the end           ding
+    kinds: per scene 'avatar', 'image', 'ring', 'screen' or 'broll' (older callers pass only cutaway)."""
+    kinds = kinds or ["broll" if cutaway and cutaway[k] else "avatar" for k in range(len(starts))]
+    titled = titled or [False] * len(starts)
     events = [("impact", 0.0)]
+    n = 0
     for k, t in enumerate(starts):
-        if k > 0 and cutaway and cutaway[k]:
-            events.append(("click", t))
-        elif k > 0:
-            events.append(("whoosh", max(0.0, t - 0.25)))
+        kind = kinds[k]
+        if k > 0:
+            if kind == "ring":
+                events.append(("suck", max(0.0, t - 0.82)))
+            else:
+                events.append((CUT_SOUNDS[n % len(CUT_SOUNDS)], max(0.0, t - 0.12)))
+                n += 1
+        if kind == "ring":
+            events.append(("boom", t + 0.38))
+            events.append(("subdrop", t + 0.38))
+        elif kind in ("image", "broll") and k > 0:
+            events.append(("click", t + 0.03))
+            if titled[k]:
+                events.append(("hit", t + 0.2))
         if has_headline[k]:
-            events.append(("pop", t + 0.05))
+            events.append(("pop", t + 0.08))
+    events.append(("sparkle", max(0.0, total - 2.4)))
     events.append(("ding", max(0.0, total - 1.2)))
     return events
 
 
 # Relative loudness and longest play time (seconds) per sound.
-SFX_MIX = {"click": (1.0, 0.5), "whoosh": (0.7, 1.2), "pop": (0.6, 0.5), "impact": (0.8, 2.5),
-           "riser": (0.6, 2.6), "ding": (0.7, 2.2), "typing": (0.45, 9.0)}
+SFX_MIX = {"click": (0.7, 0.5), "whoosh": (0.45, 0.9), "whip": (0.45, 0.6), "swoosh": (0.45, 0.8),
+           "zip": (0.4, 0.6), "suck": (0.5, 1.2), "boom": (0.75, 2.5), "subdrop": (0.6, 1.8),
+           "hit": (0.6, 1.0), "sparkle": (0.35, 1.4), "pop": (0.45, 0.5), "impact": (0.75, 3.0),
+           "riser": (0.5, 2.2), "ding": (0.55, 2.5), "typing": (0.3, 9.0), "money": (0.5, 1.5),
+           "glitch": (0.4, 0.8)}
 
 
 def sfx_mix(events: list[tuple[str, float]], settings: Settings) -> tuple[list[str], str, int] | None:

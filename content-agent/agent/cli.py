@@ -77,7 +77,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--next-slot", action="store_true", help="schedule at the next free time in your calendar")
     sub.add_parser("stats")
     sub.add_parser("looks", help="list your HeyGen looks and voices with their IDs")
-    sub.add_parser("sfx", help="download the free sound-effect pack into assets/sfx/")
+    sfx = sub.add_parser("sfx", help="download the free (CC0) cinematic sound-effect kit into assets/sfx/")
+    sfx.add_argument("--force", action="store_true", help="download again, replacing the files there")
+    sfx.add_argument("--mixkit", action="store_true", help="the older, smaller Mixkit pack instead")
     g = sub.add_parser("screen"); g.add_argument("spec", help="JSON file describing the screen"); g.add_argument("name")
     sub.add_parser("list")
     args = ap.parse_args(argv)
@@ -114,8 +116,9 @@ def main(argv: list[str] | None = None) -> int:
             out = screens.generate(json.loads(open(args.spec, encoding="utf-8").read()), args.name, settings)
             print(f"AI screen ready: {out}\nScripts can now use it as screen_asset '{out.name}'.")
         elif args.cmd == "sfx":
-            from .effects import download_sfx_pack
-            for f in download_sfx_pack(settings):
+            from .effects import download_sfx_kit, download_sfx_pack
+            files = download_sfx_pack(settings) if args.mixkit else download_sfx_kit(settings, args.force)
+            for f in files:
                 print(f"  {f.name}")
             print("Sound effects ready in assets/sfx/. Replace any file with your own to change it.")
         elif args.cmd == "looks":
