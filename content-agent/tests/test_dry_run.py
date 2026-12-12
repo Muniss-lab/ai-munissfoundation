@@ -199,3 +199,15 @@ def test_motion_graphics_build(tmp_path):
     assert ("slam", 0.1, 0.0) in ev and ("rev_short", 0.0, 0.0) in ev  # the stamp: whoosh in, slam down
     left = graphics.sound_events([{"start": 1.0, "kind": "pop", "x": 0.1, "sound": "pop"}])
     assert left == [("pop", 1.0, -0.56)]  # panned towards the graphic's side
+
+
+def test_looks_change_grade_transitions_and_bars():
+    """Each look gives the video its own grade, transitions and cinema bars."""
+    from agent import effects
+
+    s = load_settings(dry_run=True)
+    studio = (effects.grade(s), effects.xfade_style(1, s), effects.letterbox(s))
+    s.video.setdefault("effects", {})["look"] = "cinema"
+    cinema = (effects.grade(s), effects.xfade_style(1, s), effects.letterbox(s))
+    assert studio[0] != cinema[0] and cinema[1] == "fadeblack" and studio[2] == "" and "drawbox" in cinema[2]
+    assert effects.cut_sound(s, 1) == "rev_short"

@@ -65,6 +65,11 @@ video does not deliver):
 - Social proof and authority: a real story, a real number, or the creator's own experience.
 - Payoff and reward: deliver exactly what the hook promised, then give a free next step (the
   comment trigger) as a reward for watching to the end.
+- Aspiration: show where these systems lead. Reference real Indian business leaders and companies
+  (Tata, Reliance, Infosys, Wipro, Mahindra...) as proof that big groups run on systems, using only
+  widely reported facts (e.g. "Dhirubhai Ambani started Reliance as a small trading firm"). Never
+  suggest they endorse the creator, never invent quotes, and never promise the viewer will become as
+  rich as them; the promise is the next step, not the outcome.
 - For the edit, plan pictures that show the feeling, not the words: the stressed owner, the
   empty beach chair, the team deciding without them. Vary visuals so the eye gets something new.
 

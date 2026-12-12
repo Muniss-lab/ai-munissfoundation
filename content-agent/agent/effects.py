@@ -218,13 +218,49 @@ def entry(settings: Settings, W: int, H: int) -> str:
     return out
 
 
+# Looks: whole-video styles, so videos don't all look the same. Pick one per video with
+# video.effects.look (or let the agent rotate them). Each sets the colour grade, the transitions,
+# cinema bars and how fast the camera moves.
+LOOKS = {
+    # bright, punchy, white offices, fast varied transitions (the default)
+    "studio": {"grade": ",eq=contrast=1.09:saturation=1.12:gamma=0.97,"
+                        "colorbalance=rs=-0.03:bs=0.04:rm=0.02:bm=-0.01:rh=0.05:gh=0.01:bh=-0.05,"
+                        "vignette=PI/5,noise=alls=5:allf=t",
+               "xfades": None, "bars": 0.0, "camera": 1.0},
+    # a film: warm highlights, teal shadows, heavier grain, black cinema bars, soft dissolves
+    "cinema": {"grade": ",eq=contrast=1.12:saturation=0.95:gamma=0.95,"
+                        "colorbalance=rs=-0.08:gs=-0.02:bs=0.08:rm=0.03:bm=-0.03:rh=0.09:gh=0.03:bh=-0.08,"
+                        "curves=preset=medium_contrast,vignette=PI/4,noise=alls=9:allf=t",
+               "xfades": ["fadeblack", "dissolve", "smoothleft", "zoomin", "fade", "smoothright", "circleopen",
+                          "fadeblack", "hblur", "dissolve"],
+               "bars": 0.085, "camera": 0.7},
+    # a documentary: cooler, slightly desaturated, honest; clean wipes and slides
+    "documentary": {"grade": ",eq=contrast=1.06:saturation=0.82:gamma=1.0,"
+                             "colorbalance=rs=-0.04:bs=0.05:rh=0.02:bh=0.02,vignette=PI/6,noise=alls=6:allf=t",
+                    "xfades": ["wipeleft", "slideleft", "fade", "slideup", "wiperight", "fadeblack", "slideright",
+                               "smoothleft"],
+                    "bars": 0.0, "camera": 1.3},
+}
+
+
+def look(settings: Settings) -> dict:
+    return LOOKS.get(str(config(settings).get("look", "studio")), LOOKS["studio"])
+
+
 def grade(settings: Settings) -> str:
     """Cinematic colour grade for phone footage (comma-prefixed filters), or '' if switched off."""
     if not config(settings).get("grade"):
         return ""
-    return (",eq=contrast=1.09:saturation=1.12:gamma=0.97,"
-            "colorbalance=rs=-0.03:bs=0.04:rm=0.02:bm=-0.01:rh=0.05:gh=0.01:bh=-0.05,"
-            "vignette=PI/5,noise=alls=5:allf=t")
+    return look(settings)["grade"]
+
+
+def letterbox(settings: Settings) -> str:
+    """Black cinema bars at the top and bottom (filter, no leading comma), or '' for this look."""
+    bars = look(settings)["bars"]
+    if not bars:
+        return ""
+    return (f"drawbox=x=0:y=0:w=iw:h=ih*{bars}:color=black:t=fill,"
+            f"drawbox=x=0:y=ih*(1-{bars}):w=iw:h=ih*{bars}:color=black:t=fill")
 
 
 # Cut styles, rotated so the edit never repeats the same move twice in a row, and the sound that
@@ -238,18 +274,21 @@ XFADES = ["zoomin", "smoothleft", "circleopen", "pixelize", "slideup", "fadewhit
           "hblur", "circleclose", "smoothup", "squeezeh"]
 XFADE_SOUND = {"zoomin": "whoosh", "smoothleft": "whip", "smoothright": "whip", "smoothup": "zip",
                "circleopen": "swoosh", "circleclose": "swoosh", "pixelize": "glitch", "slideup": "zip",
-               "fadewhite": "swoosh", "radial": "whoosh", "hblur": "whip", "squeezeh": "zip"}
+               "fadewhite": "swoosh", "radial": "whoosh", "hblur": "whip", "squeezeh": "zip",
+               "fadeblack": "rev_short", "dissolve": "swipe_soft", "fade": "swipe_soft", "wipeleft": "swoosh",
+               "wiperight": "swoosh", "slideleft": "whip", "slideright": "whip"}
 
 
-def xfade_style(i: int) -> str:
-    """The overlapping transition into segment i (i >= 1)."""
-    return XFADES[(i - 1) % len(XFADES)]
+def xfade_style(i: int, settings: Settings | None = None) -> str:
+    """The overlapping transition into segment i (i >= 1), from the video's look."""
+    styles = (look(settings)["xfades"] if settings is not None else None) or XFADES
+    return styles[(i - 1) % len(styles)]
 
 
 def cut_sound(settings: Settings, i: int) -> str:
     """The sound for the cut into segment i, matching its transition."""
     if config(settings).get("transition") == "xfade":
-        return XFADE_SOUND[xfade_style(i)]
+        return XFADE_SOUND.get(xfade_style(i, settings), "whoosh")
     return TRANSITION_SOUND[transition_style(i)]
 
 
@@ -348,14 +387,16 @@ def camera(settings: Settings, W: int, H: int, d: float, i: int, base: float = 1
     if not config(settings).get("camera", True):
         return ""
     move = camera_move(i)
-    d = max(d, 0.5)
+    d = max(d, 0.5) / look(settings)["camera"] if look(settings)["camera"] < 1 else max(d, 0.5)
+    sway = look(settings)["camera"]
     e = f"(st(0,min(1,max(0,t/{d:.3f})));ld(0)*ld(0)*(3-2*ld(0)))"  # smoothstep ease in and out
     zb = max(base, 1.06)
     z = {"push": f"{zb}+0.09*{e}", "pull": f"{zb + 0.09}-0.09*{e}", "push_fast": f"{zb}+0.16*{e}",
          "rise": f"{zb + 0.03}+0.05*{e}"}.get(move, f"{zb + 0.04}")
     xf = {"drift_right": f"0.15+0.7*{e}", "drift_left": f"0.85-0.7*{e}"}.get(move, "0.5")
     yf = f"0.6-0.35*{e}" if move == "rise" else "0.35"
-    sway_x, sway_y = "(3*sin(t*1.1)+2*sin(t*2.3+1))", "(3*sin(t*0.9+2)+1.5*sin(t*2.9))"
+    sway_x = f"{sway:.2f}*(3*sin(t*1.1)+2*sin(t*2.3+1))"
+    sway_y = f"{sway:.2f}*(3*sin(t*0.9+2)+1.5*sin(t*2.9))"
     return (f",scale=w='trunc({W}*({z})/2)*2':h='trunc({H}*({z})/2)*2':eval=frame,"
             f"crop={W}:{H}:x='max(0,min(iw-ow,(iw-ow)*({xf})+{sway_x}))'"
             f":y='max(0,min(ih-oh,(ih-oh)*({yf})+{sway_y}))',setsar=1")

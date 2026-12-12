@@ -75,7 +75,7 @@ def edit_video(plan: VideoPlan, settings: Settings, work: Path,
         prev, cut = "[s0]", 0.0
         for k in range(1, n):
             cut += durations[k - 1]
-            graph.append(f"{prev}[s{k}]xfade=transition={effects.xfade_style(k)}:duration={td}"
+            graph.append(f"{prev}[s{k}]xfade=transition={effects.xfade_style(k, settings)}:duration={td}"
                          f":offset={cut:.4f}[x{k}]")
             prev = f"[x{k}]"
         graph.append(f"{prev}null[v]")
@@ -156,7 +156,8 @@ def _background(scene: Scene, settings: Settings) -> Path:
 def _kind(scene: Scene) -> str:
     q = scene.broll_query or ""
     if scene.visual == Visual.broll:
-        return "ring" if q.startswith("ring:") else "image" if q.startswith("img:") else "broll"
+        return ("ring" if q.startswith("ring:") else
+                "image" if q.startswith(("img:", "leader:", "logos:")) else "broll")
     return "screen" if scene.visual == Visual.screen and scene.screen_asset else "avatar"
 
 
@@ -164,13 +165,27 @@ def _cutaway(query: str, settings: Settings, out: Path, d: float) -> Path:
     """B-roll for a scene. Besides stock-footage search words, two built-in kinds:
       img:<image>|<move>|<title>   a still (e.g. AI-made) as a moving cinematic shot; move is
                                    in/out/left/right; image is a path or a file in assets/images/
-      ring:<text>|<label>          big number or word in a glowing ring, with a camera jolt"""
+      ring:<text>|<label>          big number or word in a glowing ring, with a camera jolt
+      logos:<title>|<a.png,b.png>  a wall of company logos (files in assets/logos/), with a no-affiliation note
+      leader:<photo>|<name>|<role>|<credit>   a real, well-known person's licensed photo as a
+                                   documentary name card (never an AI image of a real person)"""
     if query.startswith("img:"):
         name, move, title = (query[4:].split("|") + ["", ""])[:3]
         image = Path(name)
         if not image.is_absolute():
             image = settings.assets_dir / "images" / (name if image.suffix else f"{name}.png")
         return motion.image_scene(image, d + 0.5, out, settings, move or "in", title or None)
+    if query.startswith("logos:"):
+        title, files = (query[6:].split("|") + [""])[:2]
+        paths = [Path(f) if Path(f).is_absolute() else settings.assets_dir / "logos" / f
+                 for f in files.split(",") if f]
+        return motion.logo_wall_scene(paths, title, d + 0.5, out, settings)
+    if query.startswith("leader:"):
+        photo, name, role, credit = (query[7:].split("|") + ["", "", ""])[:4]
+        image = Path(photo)
+        if not image.is_absolute():
+            image = settings.assets_dir / "images" / photo
+        return motion.leader_scene(image, d + 0.5, out, settings, name, role, credit)
     if query.startswith("ring:"):
         text, label = (query[5:].split("|") + [""])[:2]
         return motion.ring_scene(text, label, d + 0.5, out, settings)
@@ -363,7 +378,9 @@ def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, t
         graph.append(f"{src}null[gin]")
         graph += g_lines
         src = g_out
-    vchain = f"{src}{graphics.lstrip(',')}{',' if graphics else ''}subtitles={subs.name}{footer}"
+    box = effects.letterbox(settings)
+    vchain = (f"{src}{graphics.lstrip(',')}{',' if graphics else ''}{box}{',' if box else ''}"
+              f"subtitles={subs.name}{footer}")
     bar = effects.progress_bar(settings, total, W)
     if bar:
         bar_idx = inputs.count("-i")

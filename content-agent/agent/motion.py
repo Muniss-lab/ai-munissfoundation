@@ -144,6 +144,124 @@ def image_scene(image: Path, secs: float, out: Path, settings: Settings, move: s
     return out
 
 
+def leader_card_png(image: Path, out: Path, settings: Settings, name: str, role: str = "", credit: str = "",
+                    W: int = 1080, H: int = 1920) -> Path:
+    """A news-documentary card for a real, well-known person: their (licensed) photo in a gold frame
+    over a blurred, darkened copy of itself, their name and role, and the photo credit the licence
+    asks for. Never use an AI-made picture of a real person here."""
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+
+    b = {k: ("#" + v[2:] if str(v).startswith("0x") else v) for k, v in effects.brand(settings).items()}
+    photo = Image.open(image).convert("RGB")
+    bg = photo.copy()
+    scale = max(W / bg.width, H / bg.height)
+    bg = bg.resize((int(bg.width * scale) + 1, int(bg.height * scale) + 1))
+    bg = bg.crop(((bg.width - W) // 2, (bg.height - H) // 2, (bg.width - W) // 2 + W, (bg.height - H) // 2 + H))
+    bg = ImageEnhance.Brightness(bg.filter(ImageFilter.GaussianBlur(40))).enhance(0.35)
+    # name and role at the top, the photo below them (clear of the cinema bars and the captions)
+    font = lambda size: ImageFont.truetype(str(effects.BADGE_FONT), size)
+    d = ImageDraw.Draw(bg)
+    f = font(int(W * 0.075))
+    while d.textlength(name.upper(), font=f) > W * 0.8 and f.size > 30:
+        f = font(f.size - 4)
+    ty = int(H * 0.115)
+    d.text((W / 2, ty), name.upper(), font=f, fill="#FFFFFF", anchor="ma", stroke_width=3, stroke_fill="#000000")
+    y = ty + f.size + 24
+    if role:
+        r = font(int(W * 0.036))
+        while d.textlength(role, font=r) > W * 0.76 and r.size > 20:
+            r = font(r.size - 2)
+        tw = d.textlength(role, font=r)
+        d.rounded_rectangle([W / 2 - tw / 2 - 24, y - 10, W / 2 + tw / 2 + 24, y + r.size + 16], 14, fill=b["emerald"])
+        d.text((W / 2, y), role, font=r, fill="#FFFFFF", anchor="ma")
+        y += r.size + 50
+    # the photo: at most 78% of the width, down to 62% of the height
+    ph = int(H * 0.62) - y
+    pw = int(photo.width * ph / photo.height)
+    if pw > W * 0.78:
+        pw = int(W * 0.78)
+        ph = int(photo.height * pw / photo.width)
+    fg = photo.resize((pw, ph), Image.LANCZOS)
+    x = (W - pw) // 2
+    d.rectangle([x - 8, y - 8, x + pw + 7, y + ph + 7], fill=b["gold"])
+    bg.paste(fg, (x, y))
+    if credit:
+        c = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", int(W * 0.019))
+        d.text((W / 2, y + ph + 22), "Photo: " + credit, font=c, fill="#DDDDDD", anchor="ma")
+    bg.save(out)
+    return out
+
+
+def leader_scene(image: Path, secs: float, out: Path, settings: Settings, name: str, role: str = "",
+                 credit: str = "", W: int = 1080, H: int = 1920) -> Path:
+    """The leader card with a slow cinematic push-in, grade and grain."""
+    card = leader_card_png(image, out.with_suffix(".card.png"), settings, name, role, credit, W, H)
+    frames = max(1, int(secs * 30))
+    graph = (f"[0:v]scale={W * 2}:{H * 2},zoompan=z='1+0.07*on/{frames}':x='(iw-iw/zoom)/2':"
+             f"y='(ih-ih/zoom)*0.4':d={frames}:s={W}x{H}:fps=30,noise=alls=6:allf=t,vignette=PI/5,setsar=1[v]")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-i", str(card), "-filter_complex", graph,
+                    "-map", "[v]", "-t", f"{secs:.2f}", "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    str(out)], check=True)
+    return out
+
+
+def logo_wall_scene(logos: list[Path], title: str, secs: float, out: Path, settings: Settings,
+                    W: int = 1080, H: int = 1920) -> Path:
+    """Well-known company logos on white tiles in a gold-edged grid over a dark emerald backdrop, with a
+    title and a small trademark note. The tiles pop in one by one while the camera pushes in. Show a
+    logo only where the video really talks about that company, and never to suggest it endorses you."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    from PIL import ImageFilter
+
+    b = {k: ("#" + v[2:] if str(v).startswith("0x") else v) for k, v in effects.brand(settings).items()}
+    font = lambda size: ImageFont.truetype(str(effects.BADGE_FONT), size)
+    bg = Image.new("RGB", (W, H), b["dark"])
+    glow = Image.new("RGB", (W, H), b["dark"])  # soft gold glow behind the grid
+    ImageDraw.Draw(glow).ellipse([W * 0.1, H * 0.3, W * 0.9, H * 0.6], fill=b["emerald"])
+    bg = Image.blend(bg, glow.filter(ImageFilter.GaussianBlur(160)), 0.55)
+    d = ImageDraw.Draw(bg)
+    if title:
+        f = font(int(W * 0.07))
+        while d.textlength(title.upper(), font=f) > W * 0.76 and f.size > 30:
+            f = font(f.size - 4)
+        d.text((W / 2, H * 0.2), title.upper(), font=f, fill=b["gold"], anchor="mm", stroke_width=2,
+               stroke_fill="#000000")
+    c = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", int(W * 0.017))
+    d.text((W / 2, H * 0.62), "Logos are trademarks of their owners. Shown for reference; no affiliation.",
+           font=c, fill="#BBBBBB", anchor="mm")
+    base = out.with_suffix(".bg.png")
+    bg.save(base)
+    cols = 2
+    tw, th = int(W * 0.38), int(W * 0.24)
+    gx, gy = int(W * 0.06), int(W * 0.06)
+    rows = (len(logos) + cols - 1) // cols
+    top = int(H * 0.45 - (rows * th + (rows - 1) * gy) / 2)
+    inputs, graph, src = ["-loop", "1", "-i", str(base)], [], "[0:v]"
+    for k, logo in enumerate(logos):
+        tile = Image.new("RGB", (tw, th), "#FFFFFF")
+        im = Image.open(logo).convert("RGBA")
+        im.thumbnail((int(tw * 0.8), int(th * 0.7)))
+        tile.paste(im, ((tw - im.width) // 2, (th - im.height) // 2), im)
+        framed = Image.new("RGB", (tw + 10, th + 10), b["gold"])
+        framed.paste(tile, (5, 5))
+        path = out.with_suffix(f".tile{k}.png")
+        framed.save(path)
+        inputs += ["-loop", "1", "-i", str(path)]
+        x = (W - cols * tw - (cols - 1) * gx) // 2 + (k % cols) * (tw + gx)
+        y = top + (k // cols) * (th + gy)
+        t0 = 0.1 + 0.18 * k
+        graph.append(f"[{k + 1}:v]format=rgba,fade=t=in:st={t0:.2f}:d=0.25:alpha=1[t{k}]")
+        graph.append(f"{src}[t{k}]overlay=x={x}:y='{y}+40*max(0,1-(t-{t0:.2f})/0.3)'[o{k}]")
+        src = f"[o{k}]"
+    frames = max(1, int(secs * 30))
+    graph.append(f"{src}scale={W * 2}:{H * 2},zoompan=z='1+0.06*on/{frames}':x='(iw-iw/zoom)/2':"
+                 f"y='(ih-ih/zoom)/2':d=1:s={W}x{H}:fps=30,noise=alls=5:allf=t,setsar=1[v]")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(graph), "-map", "[v]",
+                    "-t", f"{secs:.2f}", "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)], check=True)
+    return out
+
+
 def is_light(image: Path) -> bool:
     """True for a bright background (e.g. a white brand backdrop): dark text and a shadow are used on it."""
     from PIL import Image, ImageStat
