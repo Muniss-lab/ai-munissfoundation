@@ -209,5 +209,5 @@ def test_looks_change_grade_transitions_and_bars():
     studio = (effects.grade(s), effects.xfade_style(1, s), effects.letterbox(s))
     s.video.setdefault("effects", {})["look"] = "cinema"
     cinema = (effects.grade(s), effects.xfade_style(1, s), effects.letterbox(s))
-    assert studio[0] != cinema[0] and cinema[1] == "fadeblack" and studio[2] == "" and "drawbox" in cinema[2]
-    assert effects.cut_sound(s, 1) == "rev_short"
+    assert studio[0] != cinema[0] and cinema[1] == "dissolve" and studio[2] == "" and "drawbox" in cinema[2]
+    assert effects.cut_sound(s, 1) == "swipe_soft"

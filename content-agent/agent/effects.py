@@ -231,8 +231,8 @@ LOOKS = {
     "cinema": {"grade": ",eq=contrast=1.12:saturation=0.95:gamma=0.95,"
                         "colorbalance=rs=-0.08:gs=-0.02:bs=0.08:rm=0.03:bm=-0.03:rh=0.09:gh=0.03:bh=-0.08,"
                         "curves=preset=medium_contrast,vignette=PI/4,noise=alls=9:allf=t",
-               "xfades": ["fadeblack", "dissolve", "smoothleft", "zoomin", "fade", "smoothright", "circleopen",
-                          "fadeblack", "hblur", "dissolve"],
+               "xfades": ["dissolve", "fadeblack", "smoothleft", "zoomin", "dissolve", "smoothright", "fade",
+                          "fadeblack"],
                "bars": 0.085, "camera": 0.7},
     # a documentary: cooler, slightly desaturated, honest; clean wipes and slides
     "documentary": {"grade": ",eq=contrast=1.06:saturation=0.82:gamma=1.0,"

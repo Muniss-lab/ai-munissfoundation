@@ -260,7 +260,8 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
         if H > W:
             # Vertical: the screen sits in a box between the headline (top) and the captions and
             # your bubble (bottom), so nothing covers what the screen is showing.
-            bw, bh, by = int(W * 0.9) // 2 * 2, int(H * 0.52) // 2 * 2, int(H * 0.165)
+            bars = effects.look(settings)["bars"]  # keep the screen clear of the cinema bars and badge
+            bw, bh, by = int(W * 0.9) // 2 * 2, int(H * (0.52 - bars)) // 2 * 2, int(H * (0.165 + bars))
             screen_graph = (f"[0:v]{speed}scale={bw}:{bh}:force_original_aspect_ratio=decrease,"
                             f"pad={W}:{H}:(ow-iw)/2:{by}+({bh}-ih)/2:color={effects.brand(settings)['dark']},setsar=1[bg];")
         else:
@@ -279,7 +280,8 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
     # Exactly `frames` frames of picture and frames/30 s of sound: the sound keeps its own start
     # offset (padded with silence, never shifted) and is padded or trimmed at the end to match.
     run_ffmpeg([*inputs, "-filter_complex", graph, "-map", "[v]", "-map", amap,
-                "-frames:v", str(frames), "-af", f"aresample=async=1:first_pts=0,apad,atrim=end={frames / 30:.6f}",
+                "-frames:v", str(frames), "-af", f"aresample=async=1:first_pts=0,apad,atrim=end={frames / 30:.6f},"
+                f"afade=t=in:d=0.012,afade=t=out:st={max(0, frames / 30 - 0.015):.4f}:d=0.015",
                 *SEGMENT_ENCODE, str(out)])
 
 
@@ -296,7 +298,7 @@ def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settin
     # Soft entrance: fade in and rise a little over 0.3 s (or the louder 'pop' if switched on).
     fade = "alpha='min(1,t/0.3)'"
     rise = "+28*max(0,1-t/0.3)"
-    y0 = int(H * 0.085)
+    y0 = int(H * (0.085 + effects.look(settings)["bars"]))  # below the cinema bars, if any
     if badge:
         bf = work / f"badge_{i:02d}.txt"
         bf.write_text(badge)
@@ -319,7 +321,8 @@ def _headline(scene: Scene, work: Path, i: int, W: int, H: int, settings: Settin
         out += (f",drawtext=fontfile={font}:textfile={f.resolve()}:expansion=none:fontcolor={colour}"
                 f":fontsize={fs}:shadowcolor={shadow}:shadowx=0:shadowy={max(2, size // 14)}"
                 f":borderw={max(1, size // 30)}:bordercolor={'white@0.0' if light else 'black@0.35'}"
-                f":x=(w-text_w)/2:y='{y0}{rise}':{fade}")
+                f":x=(w-text_w)/2:y='{y0}{rise}':{fade}"
+                + (f":box=1:boxcolor=white@0.82:boxborderw={max(8, size // 3)}" if light else ""))
     return out
 
 
@@ -415,6 +418,12 @@ def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, t
         # Make room for the voice: a gentle dip in the music where speech lives (1-4 kHz).
         shape = ("equalizer=f=2500:width_type=o:width=1.6:g=-5,"
                  f"afade=t=out:st={max(0, total - 1.8):.2f}:d=1.8")
+        # Highs and lows: the music falls almost silent for a moment before each big line
+        # (settings.video.music_dips: [{"at": 21.4, "dur": 0.9}]) and comes back on the hit.
+        dips = [(float(x["at"]), float(x.get("dur", 0.8))) for x in settings.video.get("music_dips") or []]
+        if dips:
+            terms = "*".join(f"(1-0.88*min(1,max(0,(t-{a - d:.3f})/0.2))*lt(t,{a:.3f}))" for a, d in dips)
+            shape += f",volume='{terms}':eval=frame"
         mix = (f"{''.join(parts)}amix=inputs={len(parts)}:normalize=0,{shape}" if len(parts) > 1
                else f"{parts[0]}{shape}")
         if duck:  # music dips a little while you speak and swells back in the pauses
