@@ -55,7 +55,8 @@ DEFAULTS = {
     "transition": "xfade",  # "xfade": real overlapping transitions between shots (zoom-through, whip
                             # slide, circle reveal, pixel glitch, ...); "zoomblur": cut with blur; "none"
     "transition_secs": 0.3,
-    "shake": True,          # camera shake when a big number / ring scene lands
+    "shake": True,
+    "camera": True,          # camera shake when a big number / ring scene lands
     "glow_color": BRAND["gold"],  # outline glow around you when you are cut out over a background
     "word_punch": True,     # snap-zoom in on key words (numbers, money, KEYWORDS) while you talk
     "light_leak": True,     # warm gold light wash across some cuts, like film light leaks
@@ -330,6 +331,39 @@ def punch_filter(times: list[float], spans: list[tuple[float, float]], W: int, H
     k = f"(1+{amount}*({'+'.join(terms)}))"
     return (f",scale=w='trunc({W}*{k}/2)*2':h='trunc({H}*{k}/2)*2':eval=frame,"
             f"crop={W}:{H}:x='(iw-ow)/2':y='(ih-oh)*0.35',setsar=1")
+
+
+CAMERA_MOVES = ["push", "drift_right", "pull", "drift_left", "rise", "push_fast"]
+
+
+def camera_move(i: int) -> str:
+    """The camera move for shot i: they rotate so no two shots in a row move the same way."""
+    return CAMERA_MOVES[i % len(CAMERA_MOVES)]
+
+
+def camera(settings: Settings, W: int, H: int, d: float, i: int, base: float = 1.0) -> str:
+    """A cinematic virtual camera over a shot (comma-prefixed): an eased push-in, pull-out, sideways
+    drift or rise, chosen per shot, with a gentle handheld sway on top. `base` is the starting zoom
+    (e.g. a tighter punch-in framing). Off when video.effects.camera is false."""
+    if not config(settings).get("camera", True):
+        return ""
+    move = camera_move(i)
+    d = max(d, 0.5)
+    e = f"(st(0,min(1,max(0,t/{d:.3f})));ld(0)*ld(0)*(3-2*ld(0)))"  # smoothstep ease in and out
+    zb = max(base, 1.06)
+    z = {"push": f"{zb}+0.09*{e}", "pull": f"{zb + 0.09}-0.09*{e}", "push_fast": f"{zb}+0.16*{e}",
+         "rise": f"{zb + 0.03}+0.05*{e}"}.get(move, f"{zb + 0.04}")
+    xf = {"drift_right": f"0.15+0.7*{e}", "drift_left": f"0.85-0.7*{e}"}.get(move, "0.5")
+    yf = f"0.6-0.35*{e}" if move == "rise" else "0.35"
+    sway_x, sway_y = "(3*sin(t*1.1)+2*sin(t*2.3+1))", "(3*sin(t*0.9+2)+1.5*sin(t*2.9))"
+    return (f",scale=w='trunc({W}*({z})/2)*2':h='trunc({H}*({z})/2)*2':eval=frame,"
+            f"crop={W}:{H}:x='max(0,min(iw-ow,(iw-ow)*({xf})+{sway_x}))'"
+            f":y='max(0,min(ih-oh,(ih-oh)*({yf})+{sway_y}))',setsar=1")
+
+
+def camera_drift(i: int) -> float:
+    """Which way the background slides behind you for shot i (parallax): -1, 0 or 1."""
+    return {"drift_right": 1.0, "drift_left": -1.0, "push": 0.5, "pull": -0.5, "push_fast": 0.6}.get(camera_move(i), 0.0)
 
 
 def shake(settings: Settings, W: int, H: int, at: float = 0.0, amount: int = 18) -> str:

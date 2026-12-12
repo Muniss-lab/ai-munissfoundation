@@ -115,7 +115,7 @@ VIDEO_PLAN_SCHEMA: dict = {
 
 
 REVIEW_CRITERIA = ["hook", "wow_moment", "story", "specificity", "audience_fit", "pacing",
-                   "retention", "shareability"]
+                   "retention", "shareability", "psychology"]
 
 
 class Review(BaseModel):

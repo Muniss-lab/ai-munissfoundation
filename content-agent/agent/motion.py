@@ -152,12 +152,16 @@ def is_light(image: Path) -> bool:
 
 
 def presenter_scene(clip: Path, mask: Path, background: Path, secs: float, out: Path, settings: Settings,
-                    W: int = 1080, H: int = 1920, scale: float = 0.9, extra: str = "") -> Path:
+                    W: int = 1080, H: int = 1920, scale: float = 0.9, extra: str = "", drift: float = 0.0) -> Path:
     """You, cut out of your room, standing in front of a cinematic background with a soft glowing
     outline. The background drifts in slowly with a shallow-focus blur, so the shot is never static.
     `extra` is more filters (comma-prefixed) applied to the finished frame, e.g. a transition.
-    Audio is taken from `clip`."""
+    Audio is taken from `clip`. `drift` (-1..1) slides the background one way and you the other,
+    so the shot has depth (parallax)."""
     frames = max(1, int(secs * 30))
+    # parallax: the background pans across its spare margin while you move a little the other way
+    bx = f"(iw-iw/zoom)*(0.5+{0.45 * drift:.3f}*(on/{frames}-0.5))"
+    px = f"(W-w)/2-{36 * drift:.1f}*(t/{max(secs, 0.5):.3f}-0.5)"
     light = is_light(background)
     glow = effects.config(settings).get("glow_color") or effects.brand(settings)["gold"]
     pw, ph = int(W * scale) // 2 * 2, int(H * scale) // 2 * 2
@@ -166,7 +170,7 @@ def presenter_scene(clip: Path, mask: Path, background: Path, secs: float, out: 
         glow = effects.brand(settings)["emerald"]
         graph = (
             f"[2:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
-            f"zoompan=z='1.0+0.06*on/{frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d={frames}:s={W}x{H}:fps=30,"
+            f"zoompan=z='1.08+0.06*on/{frames}':x='{bx}':y='(ih-ih/zoom)/2':d={frames}:s={W}x{H}:fps=30,"
             "gblur=sigma=2.5,eq=brightness=0.02:saturation=1.05,setsar=1[bg];"  # soft focus: a near background
             f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}{effects.grade(settings)},"
             f"scale={pw}:{ph},format=yuva420p[p];"
@@ -176,8 +180,8 @@ def presenter_scene(clip: Path, mask: Path, background: Path, secs: float, out: 
             f"color=c={glow}:s={pw}x{ph}:r=30,format=yuva420p[gc];[gc][gm]alphamerge[g];"
             f"[m3]gblur=sigma=28,lut=y='val*0.45'[sm];"
             f"color=c=black:s={pw}x{ph}:r=30,format=yuva420p[sc];[sc][sm]alphamerge[sh];"
-            f"[bg][sh]overlay=(W-w)/2+12:H-h+8:format=auto[b0];"
-            f"[b0][g]overlay=(W-w)/2:H-h:format=auto[b1];[b1][pa]overlay=(W-w)/2:H-h:format=auto,"
+            f"[bg][sh]overlay='{px}+12':H-h+8:format=auto[b0];"
+            f"[b0][g]overlay='{px}':H-h:format=auto[b1];[b1][pa]overlay='{px}':H-h:format=auto,"
             f"format=yuv420p{extra}[v]"
         )
     else:
@@ -185,7 +189,7 @@ def presenter_scene(clip: Path, mask: Path, background: Path, secs: float, out: 
     graph = graph or (
         # background: slow push-in, graded, slightly out of focus and darker so you stand out
         f"[2:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
-        f"zoompan=z='1.04+0.10*on/{frames}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d={frames}:s={W}x{H}:fps=30,"
+        f"zoompan=z='1.08+0.10*on/{frames}':x='{bx}':y='(ih-ih/zoom)/2':d={frames}:s={W}x{H}:fps=30,"
         "gblur=sigma=3,eq=brightness=-0.06:contrast=1.05:saturation=1.1,vignette=PI/4,setsar=1[bg];"
         # you: graded, masked
         f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}{effects.grade(settings)},"
@@ -195,7 +199,7 @@ def presenter_scene(clip: Path, mask: Path, background: Path, secs: float, out: 
         # glow: the mask spread out and blurred, coloured
         f"[m2]gblur=sigma=14,lut=y='min(255,val*2.2)'[gm];"
         f"color=c={glow}:s={pw}x{ph}:r=30,format=yuva420p[gc];[gc][gm]alphamerge[g];"
-        f"[bg][g]overlay=(W-w)/2:H-h:format=auto[b1];[b1][pa]overlay=(W-w)/2:H-h:format=auto,"
+        f"[bg][g]overlay='{px}':H-h:format=auto[b1];[b1][pa]overlay='{px}':H-h:format=auto,"
         f"format=yuv420p{extra}[v]"
     )
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(clip), "-i", str(mask), "-loop", "1", "-i",

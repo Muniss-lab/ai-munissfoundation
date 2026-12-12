@@ -50,6 +50,24 @@ Built for reach (short-video platforms rank on watch-through, rewatches, shares,
   into the first, so the video loops.
 - Make it worth saving: a clear numbered list or a number people will want to come back to.
 
+Viewer psychology (use it to earn attention honestly; never mislead, never promise what the
+video does not deliver):
+- Curiosity gap: the hook raises a question the viewer badly wants answered and the answer comes
+  later, never in the first line.
+- Self-relevance: speak to "you" and mirror the owner's own day in specific detail (the 11 pm
+  client call, the holiday spent on WhatsApp) so they think "this is about me".
+- Loss aversion and stakes: show what staying the same costs them (money, time, family, growth)
+  before showing the gain.
+- Re-hook every 8-10 seconds with a short turn that resets attention ("but that's not the real
+  problem", "here's the part nobody tells you", "step two is where most owners fail").
+- Zeigarnik effect: number the steps up front ("three steps") so viewers stay to complete the set.
+- Contrast: before/after, wrong/right, them/you; the brain notices differences.
+- Social proof and authority: a real story, a real number, or the creator's own experience.
+- Payoff and reward: deliver exactly what the hook promised, then give a free next step (the
+  comment trigger) as a reward for watching to the end.
+- For the edit, plan pictures that show the feeling, not the words: the stressed owner, the
+  empty beach chair, the team deciding without them. Vary visuals so the eye gets something new.
+
 Stories (honesty rules - never break these):
 - Prefer a story from the creator's story bank below. Use only the facts written there; never add
   numbers, names or details that are not in the story. Set story_source to "story_bank:<id>".
@@ -99,6 +117,8 @@ Score this video plan from 1 to 10 on each criterion, as that audience would fee
 - retention: open loop early and closed late, something new every few seconds, ending that loops
   back to the start; would people watch to the end and rewatch?
 - shareability: is there a line an owner would forward, a reason to save, a clear comment trigger?
+- psychology: curiosity gap in the hook, self-relevant detail, clear stakes, a re-hook every 8-10
+  seconds, numbered steps, contrast, and a payoff that keeps the hook's promise.
 
 Be strict: 8 means genuinely strong. Give concrete, specific fixes for anything below 9."""
 

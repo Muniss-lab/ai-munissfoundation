@@ -196,14 +196,19 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
                             str((settings.assets_dir / "models").resolve())],
                            cwd=Path(__file__).resolve().parent.parent, check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        clip = motion.presenter_scene(clip, mask, bg, d, work / f"presenter_{i:02d}.mp4", settings, W, H)
+        clip = motion.presenter_scene(clip, mask, bg, d, work / f"presenter_{i:02d}.mp4", settings, W, H,
+                                      drift=effects.camera_drift(i))
         grade = ""  # already graded
 
     if scene.visual == Visual.avatar or (scene.visual == Visual.screen and not scene.screen_asset):
         inputs = ["-i", str(clip)]
-        # Fast-paced style: every other talking shot is a tighter "punch-in" framing.
+        # Fast-paced style: every other talking shot is a tighter "punch-in" framing; every shot gets
+        # its own cinematic camera move (push, drift, pull, rise) with a handheld sway.
         zoom = float(settings.video.get("punch_in_zoom", 1.0))
-        punch = f",crop=iw/{zoom}:ih/{zoom},scale={W}:{H}" if zoom > 1 and i % 2 == 1 else ""
+        base = zoom if zoom > 1 and i % 2 == 1 else 1.0
+        punch = effects.camera(settings, W, H, d, i, base)
+        if not punch and base > 1:
+            punch = f",crop=iw/{zoom}:ih/{zoom},scale={W}:{H}"
         graph = f"[0:v]{fill}{punch}{grade}{entry}{headline}[v]"
         amap = "0:a"
     elif scene.visual == Visual.broll:
@@ -217,7 +222,7 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
             graph = (f"[0:v]split[a][b];[a]{fill},boxblur=30:2,eq=brightness=-0.15[bg];"
                      f"[b]{fit}[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1{entry}{headline}[v]")
         else:
-            graph = f"[0:v]{fill}{entry}{headline}[v]"
+            graph = f"[0:v]{fill}{effects.camera(settings, W, H, d, i)}{entry}{headline}[v]"
         amap = "1:a"
     else:  # screen recording + you in a corner bubble
         screen = settings.assets_dir / "screen" / scene.screen_asset
