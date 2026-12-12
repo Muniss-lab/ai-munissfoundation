@@ -82,7 +82,7 @@ def ring_scene(text: str, label: str, secs: float, out: Path, settings: Settings
     )
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c=black:s={W}x{H}:d={secs:.2f}:r=30",
                     "-loop", "1", "-i", str(png), "-filter_complex", graph, "-map", "[v]", "-t", f"{secs:.2f}",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)], check=True)
+                    "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", str(out)], check=True)
     return out
 
 
@@ -140,7 +140,7 @@ def image_scene(image: Path, secs: float, out: Path, settings: Settings, move: s
     else:
         graph += "[v]"
     subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[v]",
-                    "-t", f"{secs:.2f}", "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)], check=True)
+                    "-t", f"{secs:.2f}", "-r", "30", "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", str(out)], check=True)
     return out
 
 
@@ -200,7 +200,7 @@ def leader_scene(image: Path, secs: float, out: Path, settings: Settings, name: 
     graph = (f"[0:v]scale={W * 2}:{H * 2},zoompan=z='1+0.07*on/{frames}':x='(iw-iw/zoom)/2':"
              f"y='(ih-ih/zoom)*0.4':d={frames}:s={W}x{H}:fps=30,noise=alls=6:allf=t,vignette=PI/5,setsar=1[v]")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-i", str(card), "-filter_complex", graph,
-                    "-map", "[v]", "-t", f"{secs:.2f}", "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-map", "[v]", "-t", f"{secs:.2f}", "-r", "30", "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p",
                     str(out)], check=True)
     return out
 
@@ -258,7 +258,7 @@ def logo_wall_scene(logos: list[Path], title: str, secs: float, out: Path, setti
     graph.append(f"{src}scale={W * 2}:{H * 2},zoompan=z='1+0.06*on/{frames}':x='(iw-iw/zoom)/2':"
                  f"y='(ih-ih/zoom)/2':d=1:s={W}x{H}:fps=30,noise=alls=5:allf=t,setsar=1[v]")
     subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(graph), "-map", "[v]",
-                    "-t", f"{secs:.2f}", "-r", "30", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)], check=True)
+                    "-t", f"{secs:.2f}", "-r", "30", "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", str(out)], check=True)
     return out
 
 
@@ -322,7 +322,7 @@ def presenter_scene(clip: Path, mask: Path, background: Path, secs: float, out: 
     )
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(clip), "-i", str(mask), "-loop", "1", "-i",
                     str(background), "-filter_complex", graph, "-map", "[v]", "-map", "0:a?", "-t", f"{secs:.3f}",
-                    "-r", "30", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+                    "-r", "30", "-c:v", "libx264", "-preset", "fast", "-crf", "14", "-pix_fmt", "yuv420p",
                     "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", str(out)], check=True)
     return out
 

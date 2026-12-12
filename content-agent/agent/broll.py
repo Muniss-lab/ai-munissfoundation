@@ -23,7 +23,7 @@ def fetch_broll(query: str, settings: Settings, dest: Path, min_seconds: float) 
         label = f"B-ROLL - {query}".replace(":", "").replace("'", "")
         run_ffmpeg(["-f", "lavfi", "-i", f"color=c=0x5a3d2b:s=1280x720:d={min_seconds + 1:.2f}:r=30",
                     "-vf", f"drawtext=text='{label}':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=(h-text_h)/2",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(dest)])
+                    "-c:v", "libx264", "-crf", "14", "-pix_fmt", "yuv420p", str(dest)])
         return dest
     if settings.env("PIXABAY_API_KEY", required=False):
         return _pixabay(query, settings, dest, min_seconds)

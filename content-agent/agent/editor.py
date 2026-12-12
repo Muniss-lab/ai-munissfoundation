@@ -20,8 +20,12 @@ from .models import Scene, VideoPlan, Visual
 from .settings import Settings
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-ENCODE = ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30",
-          "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"]
+# Intermediate files are kept near-lossless so quality is only lost once, in the final encode.
+ENCODE = ["-c:v", "libx264", "-preset", "fast", "-crf", "14", "-pix_fmt", "yuv420p", "-r", "30",
+          "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2"]
+# The final video: high quality for Instagram / YouTube (they re-compress, so start clean).
+FINAL_ENCODE = ["-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high", "-pix_fmt", "yuv420p",
+                "-r", "30", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2"]
 
 
 # Segments keep uncompressed sound, so each one's sound is exactly as long as its picture (AAC adds
@@ -440,4 +444,4 @@ def _finish(joined: Path, subs: Path, final: Path, settings: Settings, W: int, t
         graph.append("[voice]anull[a]")
         amap = "[a]"
     run_ffmpeg([*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-map", amap,
-                *ENCODE, "-t", f"{total:.3f}", "-movflags", "+faststart", final.name], cwd=joined.parent)
+                *FINAL_ENCODE, "-t", f"{total:.3f}", "-movflags", "+faststart", final.name], cwd=joined.parent)
