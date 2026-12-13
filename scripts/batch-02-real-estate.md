@@ -15,47 +15,56 @@ Rules for every script in this batch:
 
 ## RE-1: The 11 PM enquiry
 
-**Title:** Your telecaller goes home at 7. Your Facebook leads don't.
-**Length:** about 75 s  **Comment keyword:** VISIT
+**Title:** A buyer enquired at 11 PM. Your telecaller was asleep.
+**Length:** about 80 s  **Comment keyword:** VISIT
 
 **Hook options (pick one):**
-1. Builders and brokers — your telecaller goes home at 7 PM. Your Facebook leads don't.
-2. Builders — you paid for this lead. Then nobody called it back.
-3. Your best telecaller resigned on Friday. On Saturday, 30 site-visit enquiries came in. Who called them?
+1. Builders and brokers — a buyer enquires about your flat at 11 PM. Your telecaller is asleep. What happens next?
+2. Builders — you paid money for this enquiry. Then nobody called back.
+3. Your best telecaller resigned on Friday. On Saturday, 30 buyers enquired. Who called them?
 
-**Script**
+**Script** (v2 — each line answers the question the line before it raises)
 
-> Builders and brokers — your telecaller goes home at 7 PM. Your Facebook leads don't.
+> Builders and brokers — a buyer enquires about your flat at 11 PM. Your telecaller is asleep. What happens next?
 >
-> Last night, at 11 PM, someone filled your enquiry form. They want a 2BHK. They have the budget. They are ready to visit.
+> Let me show you.
 >
-> But your telecaller is asleep. So the lead waits.
+> You run an ad on Facebook. A family sees your project. They like it. So they fill your small enquiry form — name, phone number, "I want a 2BHK."
 >
-> Five minutes later, the same buyer fills one more form — your competitor's.
+> But it is 11 PM. Your telecaller went home at 7. So nobody replies.
 >
-> Your competitor replies in one minute. You call next morning at ten.
+> Now here is what most builders don't know. That family did not fill only your form. They filled three or four forms — yours and your competitors'.
 >
-> Who gets the site visit? Not you.
+> One competitor replies in one minute: "Hello! Thanks for your interest. When can you visit the site?"
 >
-> And here is the painful part. You paid Facebook for that lead. You lost the buyer only because nobody answered.
+> You call them next morning at ten. But they have already booked a visit — with your competitor.
 >
-> This is not your telecaller's fault. One person cannot be awake all night. One person cannot call fifty leads in five minutes. And when that person resigns, your follow-ups leave with them.
+> So you paid money for that enquiry, and your competitor got the buyer.
 >
-> So what do smart builders do? They don't hire more telecallers. They add an AI employee.
+> Is this your telecaller's fault? No. One person cannot be awake all night. One person cannot call fifty families in five minutes. And when that person resigns, all the follow-ups go with them.
 >
-> An AI employee is like a telecaller who lives inside your WhatsApp. The moment a lead comes, it replies — in under a minute, even at 11 PM.
+> So the real problem is not the person. The real problem is: your business replies only when a person is free.
 >
-> It asks the right questions. Which project? What budget? When can you visit?
+> That is why smart builders now use an AI employee.
 >
-> It shares only your approved project details and your RERA number.
+> What is an AI employee? Think of it as a telecaller who works inside your WhatsApp — day and night.
+>
+> You teach it once: your projects, your prices, your site timings, your RERA number.
+>
+> Then, the moment a family enquires, it replies — in under a minute, even at 11 PM.
+>
+> It asks what your telecaller would ask: Which project? What budget? When can you visit?
 >
 > And it books the site visit, straight into your calendar.
 >
-> So next morning, your sales team doesn't chase cold leads. They meet buyers who already booked.
+> So next morning, your telecaller does not chase cold numbers. Your sales team meets families who have already booked a visit.
 >
 > It never sleeps. It never resigns. It never forgets a follow-up.
 >
 > If you are a builder or a broker, comment VISIT. I'll show you how this works for your project.
+
+**How the flow connects (check before recording):**
+hook question → "let me show you" → how the enquiry happens (ad → form) → why nobody replies (11 PM) → the hidden fact (they enquire with 3–4 builders) → competitor replies fast → you lose the visit → you paid for it → not the telecaller's fault (why) → the real problem (reply only when a person is free) → the answer (AI employee) → what it is (telecaller in WhatsApp) → how it knows (teach once) → what it does (reply, ask, book) → what changes for you → why it beats a person → comment.
 
 **On screen (edit plan):**
 - Hook: "Builders & brokers" headline; clock "7:00 PM" → "11:00 PM".
