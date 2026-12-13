@@ -14,24 +14,22 @@ Rules for every script in this batch:
 
 ---
 
-## RE-1: The 11 PM enquiry (v3, full production script)
+## RE-1: The 11 PM enquiry (FINAL — full production script)
 
-**Title:** A buyer enquired at 11 PM. Your telecaller was asleep.
+**Title:** You paid for this buyer. Your competitor got him.
 **Length:** about 2 min (about 290 words at a calm pace)  **Comment keyword:** VISIT
 **Story in one line:** Ravi enquires at night → nobody replies → a competitor replies in one minute and gets the visit → the real problem → the AI employee → replay Ravi's night with the AI → he books your site visit.
 
 Each scene: **SAY** (your exact words) · **HOW** (tone, pause) · **SHOW** (what viewers see) · **SOUND**.
 
-### Scene 1 — Hook (0:00–0:07)
-- **SAY:** "Builders and brokers — a buyer enquires about your flat at 11 PM. Your telecaller is asleep. What happens next?"
-- **HOW:** serious, look straight into the camera. Short pause after "asleep".
-- **SHOW:** you, close-up. Headline "Builders & brokers". A clock pill "11:00 PM".
-- **SOUND:** a low tension note under the music.
-
-### Scene 2 — Bridge (0:07–0:10)
-- **SAY:** "Let me show you with a simple example."
-- **HOW:** softer, as if you are about to tell a story.
-- **SHOW:** you, wide shot.
+### Scene 1 — Hook (0:00–0:05)
+- **SAY:** "Builders — you paid for this buyer. Your competitor got him. Here's how it happened, at 11 PM."
+- **HOW:** serious, straight into the camera, no smile. Short pause after "got him".
+- **SHOW:** from the very first frame: a phone showing "11:02 PM" and the competitor's message "Site visit booked: Sunday", with big text "YOU PAID FOR THIS BUYER". Then you, close-up.
+- **SOUND:** a low hit on "got him".
+- **Extra takes for testing (record once each, 5 s):**
+  - Hook 2: "Builders and brokers: your telecaller isn't losing your buyers. Your office timing is."
+  - Hook 3: "Same Facebook ad. Same budget. Why does your competitor get the site visit, and you don't?"
 
 ### Scene 3 — Meet Ravi (0:10–0:24)
 - **SAY:** "Meet Ravi. Ravi lives in Chennai with his wife and two kids. They live in a rented house, and they dream of buying their own 2BHK flat."
