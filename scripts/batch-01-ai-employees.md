@@ -35,7 +35,43 @@ Nobody can guarantee a million views for any single video. These scripts use the
 
 ---
 
-## 1. STORY: How Amul beat India's biggest butter brand
+## 1. STORY (new): McDonald's: staff change every month, the burger never does
+**Length:** about 65 s · **Keyword:** SYSTEM · **First frame:** a "WE'RE HIRING" sign on a restaurant door, then a burger landing on a tray
+*Verify before recording (all widely reported):* the McDonald brothers' 1948 "Speedee Service System"; the kitchen layout planned in chalk on a tennis court; Ray Kroc franchising from 1955; detailed operations manuals; fast food is known for high staff turnover (no exact % used).
+- **Hook A:** "If your business suffers every time a staff member leaves, look at McDonald's. Their staff change all the time, and the burger never does."
+- **Hook B:** "McDonald's loses staff constantly. So why does every burger taste the same?"
+
+> If your business suffers every time a staff member leaves, look at McDonald's. Their staff change all the time, and the burger never does.
+>
+> So how is that possible? It goes back to 1948. Two brothers, Dick and Mac McDonald, ran a small restaurant in California. And like every owner, they had the same problem: orders were slow, and everything depended on which cook was working that day.
+>
+> So they did something nobody else was doing. They drew their whole kitchen in chalk on a tennis court, and they practised every step, again and again, until a new person could learn each job in a short time. They called it the Speedee Service System.
+>
+> Because of that, it didn't matter who was working. The system knew the job, so the staff didn't have to. And later, Ray Kroc took that system and turned it into thousands of restaurants around the world.
+>
+> Now think about your business. If your best staff member leaves tomorrow, does the knowledge leave with them? The prices, the customers, the follow-ups? If it does, your business runs on people's memory, not on a system.
+>
+> That's exactly what an AI employee fixes. You teach it your process once, and it follows it the same way every time. It never resigns, it never takes leave, and it never forgets a customer. Your team does the human work, and the system does the rest. Comment SYSTEM, and I'll show you which job to hand over first.
+>
+> Because McDonald's never needed perfect staff. It needed a system that works no matter who is on duty.
+
+| Moment | On screen / edit |
+|---|---|
+| Hook | "WE'RE HIRING" sign → burger on tray · big text **Staff change. The burger doesn't.** |
+| "1948" | Gold ring card **1948** · tension music |
+| "chalk on a tennis court" | Chalk-line kitchen drawing animates · music dip, then hit |
+| "Speedee Service System" | Title card **SPEEDEE SERVICE SYSTEM** |
+| "The system knew the job" | *Share line* in gold |
+| "Ray Kroc" | Leader card (licensed photo + credit) · McDonald's logo + no-affiliation note |
+| "does the knowledge leave with them?" | Close-up of you · music softens |
+| "AI employee" | Demo clip of your AI replying |
+| End | Back to the "WE'RE HIRING" frame (loop) |
+
+**Caption:** McDonald's staff change all the time, yet every burger is the same. The secret is a system, not perfect staff. Comment SYSTEM to see which job to hand to an AI employee first. 🍔 #McDonalds #BusinessStory #BusinessSystems #AIEmployees #EmployeeProblems #BusinessOwner #Entrepreneur #Shorts
+
+---
+
+## 1b. STORY (later): How Amul beat India's biggest butter brand
 **Length:** about 60 s · **Keyword:** SYSTEM · **First frame:** butter block slammed on a table, then "1940s" in gold
 - **Hook A:** "In the 1940s, one butter brand owned India. And a group of poor farmers beat it."
 - **Hook B:** "India's biggest butter brand was beaten by farmers with no money. Here's how."
