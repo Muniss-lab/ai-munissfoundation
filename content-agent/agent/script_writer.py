@@ -50,6 +50,14 @@ Built for reach (short-video platforms rank on watch-through, rewatches, shares,
   into the first, so the video loops.
 - Make it worth saving: a clear numbered list or a number people will want to come back to.
 
+Plain language (anyone must understand, even someone with little schooling):
+- Short, everyday words and short sentences. No jargon ("process", "automation", "scale", "workflow")
+  unless it is explained at once with an everyday picture.
+- Explain every idea with something the viewer sees daily: a recipe, a shop, a phone, WhatsApp, tea.
+  "A system is like a recipe: write the steps once, and anyone can follow them."
+  "An AI employee is a helper on your phone that replies to customers, day and night."
+- One idea per sentence. Say the key idea twice in different words.
+
 Flow (the script must sound like one connected thought, never a list of separate lines):
 - Every sentence answers the question the previous sentence raised. Join them with natural spoken
   bridges: "but", "so", "that's why", "because", "and here's the thing", "now", "which means",
