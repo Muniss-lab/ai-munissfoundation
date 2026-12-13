@@ -36,7 +36,7 @@ Nobody can guarantee a million views for any single video. These scripts use the
 ---
 
 ## 1. STORY (new): McDonald's: staff change every month, the burger never does
-**Length:** about 65 s · **Keyword:** SYSTEM · **First frame:** a "WE'RE HIRING" sign on a restaurant door, then a burger landing on a tray
+**Length:** about 75 s · **Keyword:** SYSTEM · **First frame:** a "WE'RE HIRING" sign on a restaurant door, then a burger landing on a tray
 *Verify before recording (all widely reported):* the McDonald brothers' 1948 "Speedee Service System"; the kitchen layout planned in chalk on a tennis court; Ray Kroc franchising from 1955; detailed operations manuals; fast food is known for high staff turnover (no exact % used).
 - **Hook A:** "If your business suffers every time a staff member leaves, look at McDonald's. Their staff change all the time, and the burger never does."
 - **Hook B:** "McDonald's loses staff constantly. So why does every burger taste the same?"
@@ -51,7 +51,13 @@ Nobody can guarantee a million views for any single video. These scripts use the
 >
 > Now think about your business. If your best staff member leaves tomorrow, does the knowledge leave with them? The prices, the customers, the follow-ups? If it does, your business runs on people's memory, not on a system.
 >
-> That's exactly what an AI employee fixes. You teach it your process once, and it follows it the same way every time. It never resigns, it never takes leave, and it never forgets a customer. Your team does the human work, and the system does the rest. Comment SYSTEM, and I'll show you which job to hand over first.
+> And today, you don't need a tennis court to build that system. You can build an AI employee.
+>
+> What's an AI employee? It's like a staff member that lives on your WhatsApp. You teach it your prices, your timings and your answers once, and it replies to every customer by itself.
+>
+> Let me show you. It's 11 at night. A customer messages, "What's the price, and can I book for tomorrow?" And within seconds, it replies with the right price, books the slot, and tells you about it in the morning. Nobody on your team was working. The system did the job.
+>
+> It never resigns, it never takes leave, and it never forgets a customer. Your team does the human work, and the AI employee does the rest. Comment SYSTEM, and I'll show you which job to hand over first.
 >
 > Because McDonald's never needed perfect staff. It needed a system that works no matter who is on duty.
 
@@ -64,7 +70,9 @@ Nobody can guarantee a million views for any single video. These scripts use the
 | "The system knew the job" | *Share line* in gold |
 | "Ray Kroc" | Leader card (licensed photo + credit) · McDonald's logo + no-affiliation note |
 | "does the knowledge leave with them?" | Close-up of you · music softens |
-| "AI employee" | Demo clip of your AI replying |
+| "What's an AI employee?" | Simple card: **AI employee = a staff member on your WhatsApp** |
+| "11 at night" | **WOW MOMENT:** real phone screen recording, clock 11:02 PM, customer message, AI reply lands in seconds with price + booking confirmed · music hit |
+| "in the morning" | Owner's morning summary message on screen |
 | End | Back to the "WE'RE HIRING" frame (loop) |
 
 **Caption:** McDonald's staff change all the time, yet every burger is the same. The secret is a system, not perfect staff. Comment SYSTEM to see which job to hand to an AI employee first. 🍔 #McDonalds #BusinessStory #BusinessSystems #AIEmployees #EmployeeProblems #BusinessOwner #Entrepreneur #Shorts
