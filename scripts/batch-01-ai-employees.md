@@ -38,28 +38,30 @@ Nobody can guarantee a million views for any single video. These scripts use the
 ## 1. STORY (new): McDonald's: staff change every month, the burger never does
 **Length:** about 75 s · **Keyword:** SYSTEM · **First frame:** a "WE'RE HIRING" sign on a restaurant door, then a burger landing on a tray
 *Verify before recording (all widely reported):* the McDonald brothers' 1948 "Speedee Service System"; the kitchen layout planned in chalk on a tennis court; Ray Kroc franchising from 1955; detailed operations manuals; fast food is known for high staff turnover (no exact % used).
-- **Hook A:** "If your business suffers every time a staff member leaves, look at McDonald's. Their staff change all the time, and the burger never does."
-- **Hook B:** "McDonald's loses staff constantly. So why does every burger taste the same?"
+- **Hook A:** "When your staff leaves, does your business suffer? McDonald's staff leave all the time. But the burger tastes the same every day."
+- **Hook B:** "McDonald's staff keep changing. So why does every burger taste the same?"
 
-> If your business suffers every time a staff member leaves, look at McDonald's. Their staff change all the time, and the burger never does.
+**Simple version (v5, anyone can understand):**
+
+> When your staff leaves, does your business suffer? McDonald's staff leave all the time. But the burger tastes the same every day. How?
 >
-> So how is that possible? It goes back to 1948. Two brothers, Dick and Mac McDonald, ran a small restaurant in California. And like every owner, they had the same problem: orders were slow, and everything depended on which cook was working that day.
+> Long ago, in 1948, two brothers ran a small burger shop in America. They had the same problem you have. When a good cook came, the food was good. When he left, everything went wrong.
 >
-> So they did something nobody else was doing. They drew their whole kitchen in chalk on a tennis court, and they practised every step, again and again, until a new person could learn each job in a short time. They called it the Speedee Service System.
+> So they made a simple plan. They wrote down every step of making a burger. Step one, step two, step three. Like a recipe. Then any new person could follow the steps and make the same burger.
 >
-> Because of that, it didn't matter who was working. The system knew the job, so the staff didn't have to. And later, Ray Kroc took that system and turned it into thousands of restaurants around the world.
+> This is called a system. A system is like a recipe for your business. You write the steps once, and anyone can follow them.
 >
-> Now think about your business. If your best staff member leaves tomorrow, does the knowledge leave with them? The prices, the customers, the follow-ups? If it does, your business runs on people's memory, not on a system.
+> Because of this recipe, it did not matter who was working. The steps knew the job. That small shop became McDonald's, with thousands of shops all over the world.
 >
-> And today, you don't need a tennis court to build that system. You can build an AI employee.
+> Now think about your shop or your business. If your best staff leaves tomorrow, does everything go with them? The prices, the customers, the follow-up calls? If yes, your business has no recipe. It lives only in that person's head.
 >
-> What's an AI employee? It's like a staff member that lives on your WhatsApp. You teach it your prices, your timings and your answers once, and it replies to every customer by itself.
+> Today, you can make that recipe work by itself. It is called an AI employee. An AI employee is a helper inside your phone, on WhatsApp. You teach it your prices and your answers one time. Then it replies to every customer by itself.
 >
-> Let me show you. It's 11 at night. A customer messages, "What's the price, and can I book for tomorrow?" And within seconds, it replies with the right price, books the slot, and tells you about it in the morning. Nobody on your team was working. The system did the job.
+> See this. It is 11 at night. You are sleeping. Your staff has gone home. A customer asks, "What is the price? Can I come tomorrow?" In a few seconds, the helper replies with the right price and books the time. In the morning, you see the booking.
 >
-> It never resigns, it never takes leave, and it never forgets a customer. Your team does the human work, and the AI employee does the rest. Comment SYSTEM, and I'll show you which job to hand over first.
+> This helper never resigns. It never takes leave. It never forgets a customer. Your staff do the human work. The helper does the repeat work. Comment SYSTEM, and I will show you which work to give it first.
 >
-> Because McDonald's never needed perfect staff. It needed a system that works no matter who is on duty.
+> Because McDonald's did not need perfect staff. It needed a recipe that works, whoever is working.
 
 | Moment | On screen / edit |
 |---|---|
@@ -70,8 +72,9 @@ Nobody can guarantee a million views for any single video. These scripts use the
 | "The system knew the job" | *Share line* in gold |
 | "Ray Kroc" | Leader card (licensed photo + credit) · McDonald's logo + no-affiliation note |
 | "does the knowledge leave with them?" | Close-up of you · music softens |
-| "What's an AI employee?" | Simple card: **AI employee = a staff member on your WhatsApp** |
-| "11 at night" | **WOW MOMENT:** real phone screen recording, clock 11:02 PM, customer message, AI reply lands in seconds with price + booking confirmed · music hit |
+| "A system is like a recipe" | Recipe card with steps 1, 2, 3 · text: **System = a recipe for your business** |
+| "It is called an AI employee" | Simple card: **AI employee = a helper on your WhatsApp** |
+| "It is 11 at night" | **WOW MOMENT:** real phone screen recording, clock 11:02 PM, customer message, AI reply lands in seconds with price + booking confirmed · music hit |
 | "in the morning" | Owner's morning summary message on screen |
 | End | Back to the "WE'RE HIRING" frame (loop) |
 
