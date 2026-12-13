@@ -169,7 +169,7 @@ def _kind(scene: Scene) -> str:
 def _cutaway(query: str, settings: Settings, out: Path, d: float) -> Path:
     """B-roll for a scene. Besides stock-footage search words, two built-in kinds:
       img:<image>|<move>|<title>   a still (e.g. AI-made) as a moving cinematic shot; move is
-                                   in/out/left/right; image is a path or a file in assets/images/
+                                   in/out/left/right/snap; image is a path or a file in assets/images/
       ring:<text>|<label>          big number or word in a glowing ring, with a camera jolt
       logos:<title>|<a.png,b.png>  a wall of company logos (files in assets/logos/), with a no-affiliation note
       leader:<photo>|<name>|<role>|<credit>   a real, well-known person's licensed photo as a

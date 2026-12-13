@@ -95,9 +95,13 @@ def glow_title_png(text: str, out: Path, settings: Settings, W: int = 1080, colo
     colour = colour or "#" + effects.brand(settings)["gold"][2:]
     text = text.upper()
     size = int(min(W * 0.16, W * 0.88 / max(1, len(text) * 0.62)))
-    depth = max(4, size // 14) if depth is None else depth
     font = ImageFont.truetype(effects.BADGE_FONT, size)
     box = ImageDraw.Draw(Image.new("L", (1, 1))).textbbox((0, 0), text, font=font)
+    while box[2] - box[0] > W * 0.84 and size > 30:  # measured, so a wide title never runs off the screen
+        size -= 4
+        font = ImageFont.truetype(effects.BADGE_FONT, size)
+        box = ImageDraw.Draw(Image.new("L", (1, 1))).textbbox((0, 0), text, font=font)
+    depth = max(4, size // 14) if depth is None else depth
     pad = size // 2
     w, h = box[2] - box[0] + 2 * pad, box[3] - box[1] + 2 * pad + depth
     x0, y0 = pad - box[0], pad - box[1]
@@ -119,14 +123,19 @@ def glow_title_png(text: str, out: Path, settings: Settings, W: int = 1080, colo
 def image_scene(image: Path, secs: float, out: Path, settings: Settings, move: str = "in",
                 title: str | None = None, W: int = 1080, H: int = 1920) -> Path:
     """Documentary-style shot from a still image: slow zoom or pan (Ken Burns), warm film grade,
-    grain and vignette, and an optional glowing title that fades and grows in. Used like B-roll."""
+    grain and vignette, and an optional glowing title that fades and grows in. Used like B-roll.
+    move: in / out / left / right, or snap (a short comedy crash zoom with a shake)."""
     frames = max(1, int(secs * 30))
     # Work at 2x size so the slow move is smooth (no jitter), then scale down.
-    z = {"in": "1+0.12*on/{n}", "out": "1.12-0.12*on/{n}"}.get(move, "1.10").format(n=frames)
-    x = {"left": "(iw-iw/zoom)*(1-on/{n})", "right": "(iw-iw/zoom)*on/{n}"}.get(move, "(iw-iw/zoom)/2").format(n=frames)
+    # "snap": a comedy crash zoom: slams in over 6 frames, then a quick shake that dies out
+    z = {"in": "1+0.12*on/{n}", "out": "1.12-0.12*on/{n}",
+         "snap": "if(lt(on,6),1+0.14*on/6,1.14+0.03*(on-6)/{n})"}.get(move, "1.10").format(n=frames)
+    x = {"left": "(iw-iw/zoom)*(1-on/{n})", "right": "(iw-iw/zoom)*on/{n}",
+         "snap": "(iw-iw/zoom)/2+30*sin(on*2.3)*max(0,1-abs(on-9)/9)*gte(on,6)"}.get(move, "(iw-iw/zoom)/2").format(n=frames)
+    y = "(ih-ih/zoom)/2+24*cos(on*2.9)*max(0,1-abs(on-9)/9)*gte(on,6)" if move == "snap" else "(ih-ih/zoom)/2"
     graph = (
         f"[0:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase:flags=lanczos,crop={W * 2}:{H * 2},"
-        f"unsharp=5:5:0.6,zoompan=z='{z}':x='{x}':y='(ih-ih/zoom)/2':d={frames}:s={W}x{H}:fps=30,"
+        f"unsharp=5:5:0.6,zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={W}x{H}:fps=30,"
         "eq=contrast=1.08:saturation=1.08:gamma=0.97,colorbalance=rs=0.04:gs=0.01:bs=-0.04:rh=0.03:bh=-0.03,"
         "noise=alls=7:allf=t,vignette=PI/4.5,setsar=1"
     )
