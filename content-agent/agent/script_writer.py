@@ -62,6 +62,9 @@ Flow (the script must sound like one connected thought, never a list of separate
 
 Viewer psychology (use it to earn attention honestly; never mislead, never promise what the
 video does not deliver):
+- Audience call-out: the first sentence tells business owners it is for THEM ("If you run a business…",
+  "Every business owner…", "Your business…") or names their pain (staff, customers, being stuck). A story
+  hook must link the story to the owner's own business in the first 3 seconds.
 - Curiosity gap: the hook raises a question the viewer badly wants answered and the answer comes
   later, never in the first line.
 - Self-relevance: speak to "you" and mirror the owner's own day in specific detail (the 11 pm
