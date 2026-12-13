@@ -55,11 +55,11 @@ Nobody can guarantee a million views for any single video. These scripts use the
 >
 > Now think about your shop or your business. If your best staff leaves tomorrow, does everything go with them? The prices, the customers, the follow-up calls? If yes, your business has no recipe. It lives only in that person's head.
 >
-> Today, you can make that recipe work by itself. It is called an AI employee. An AI employee is a helper inside your phone, on WhatsApp. You teach it your prices and your answers one time. Then it replies to every customer by itself.
+> Today, you can make that recipe work by itself. It is called an AI employee. An AI employee works inside your phone, on WhatsApp. You teach it your prices and your answers one time. Then it replies to every customer by itself.
 >
-> See this. It is 11 at night. You are sleeping. Your staff has gone home. A customer asks, "What is the price? Can I come tomorrow?" In a few seconds, the helper replies with the right price and books the time. In the morning, you see the booking.
+> See this. It is 11 at night. You are sleeping. Your staff has gone home. A customer asks, "What is the price? Can I come tomorrow?" In a few seconds, the AI employee replies with the right price and books the time. In the morning, you see the booking.
 >
-> This helper never resigns. It never takes leave. It never forgets a customer. Your staff do the human work. The helper does the repeat work. Comment SYSTEM, and I will show you which work to give it first.
+> This AI employee never resigns. It never takes leave. It never forgets a customer. Your staff do the human work. The AI employee does the repeat work. Comment SYSTEM, and I will show you which work to give it first.
 >
 > Because McDonald's did not need perfect staff. It needed a recipe that works, whoever is working.
 
@@ -73,7 +73,7 @@ Nobody can guarantee a million views for any single video. These scripts use the
 | "Ray Kroc" | Leader card (licensed photo + credit) · McDonald's logo + no-affiliation note |
 | "does the knowledge leave with them?" | Close-up of you · music softens |
 | "A system is like a recipe" | Recipe card with steps 1, 2, 3 · text: **System = a recipe for your business** |
-| "It is called an AI employee" | Simple card: **AI employee = a helper on your WhatsApp** |
+| "It is called an AI employee" | Simple card: **AI employee = your staff member on WhatsApp** |
 | "It is 11 at night" | **WOW MOMENT:** real phone screen recording, clock 11:02 PM, customer message, AI reply lands in seconds with price + booking confirmed · music hit |
 | "in the morning" | Owner's morning summary message on screen |
 | End | Back to the "WE'RE HIRING" frame (loop) |
