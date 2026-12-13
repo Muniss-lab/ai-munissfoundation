@@ -34,6 +34,22 @@ Nobody can guarantee a million views for any single video. These scripts use the
 | "**Today** an AI employee can run your process the same way, every time. Comment SYSTEM and I'll show you where to start…" | |
 | "…**because** in the 1940s, a system beat India's biggest brand." | Back to the first frame (loop) |
 
+**Final spoken version (v2, natural flow, use this to record):**
+
+> In the 1940s, there was one butter brand every Indian knew. It was called Polson. And it was beaten by a group of poor farmers.
+>
+> Here's how it happened. Polson bought its milk from farmers in Kaira, in Gujarat. But those farmers hardly earned anything, because the middlemen in between kept most of the money.
+>
+> After years of this, the farmers had had enough. So in 1946, they stopped selling to the middlemen and started their own cooperative.
+>
+> Now, you'd expect a story like this to have one hero who worked day and night. But what really made it work was a system. Every village collected the milk the same way, tested it the same way, and paid the farmers fairly. And because every village followed the same steps, it kept running even when nobody was watching. That cooperative grew into Amul, and it beat the biggest butter brand in India.
+>
+> So let me ask you something. In your business, does every order, every customer, every decision still need you? If it does, then you're the hero. And the problem with heroes is, they get tired.
+>
+> That's exactly where an AI employee helps. It follows your process the same way, every single time, just like those villages did. If you want to know where to start, comment SYSTEM.
+>
+> Because it wasn't money that beat India's biggest butter brand. It was a system.
+
 **Caption:** Poor farmers beat India's biggest butter brand. Not with money, with a system. 🧈 Comment SYSTEM. #Amul #BusinessStory #VergheseKurien #BusinessSystems #AIEmployees #Automation #BusinessOwner #Shorts
 
 ---
