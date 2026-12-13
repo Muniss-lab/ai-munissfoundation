@@ -36,9 +36,9 @@ Nobody can guarantee a million views for any single video. These scripts use the
 
 **Final spoken version (v2, natural flow, use this to record):**
 
-> In the 1940s, there was one butter brand every Indian knew. It was called Polson. And it was beaten by a group of poor farmers.
+> If you run a business and everything still depends on you, this story is for you. Because in the 1940s, India's biggest butter brand was beaten by a group of poor farmers, and they didn't win with money.
 >
-> Here's how it happened. Polson bought its milk from farmers in Kaira, in Gujarat. But those farmers hardly earned anything, because the middlemen in between kept most of the money.
+> The brand was called Polson, and here's how it happened. Polson bought its milk from farmers in Kaira, in Gujarat. But those farmers hardly earned anything, because the middlemen in between kept most of the money.
 >
 > After years of this, the farmers had had enough. So in 1946, they stopped selling to the middlemen and started their own cooperative.
 >
