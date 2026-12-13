@@ -173,7 +173,10 @@ def _cutaway(query: str, settings: Settings, out: Path, d: float) -> Path:
       ring:<text>|<label>          big number or word in a glowing ring, with a camera jolt
       logos:<title>|<a.png,b.png>  a wall of company logos (files in assets/logos/), with a no-affiliation note
       leader:<photo>|<name>|<role>|<credit>   a real, well-known person's licensed photo as a
-                                   documentary name card (never an AI image of a real person)"""
+                                   documentary name card (never an AI image of a real person)
+      clip:<video>                 a ready-made clip (e.g. an animated demo), shown as it is"""
+    if query.startswith("clip:"):
+        return Path(query[5:])
     if query.startswith("img:"):
         name, move, title = (query[4:].split("|") + ["", ""])[:3]
         image = Path(name)
@@ -243,7 +246,9 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
             graph = (f"[0:v]split[a][b];[a]{fill},boxblur=30:2,eq=brightness=-0.15[bg];"
                      f"[b]{fit}[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1{entry}{headline}[v]")
         else:
-            graph = f"[0:v]{fill}{effects.camera(settings, W, H, d, i)}{entry}{headline}[v]"
+            # a ready-made clip keeps its own framing: no camera move that could crop its text
+            move = "" if (scene.broll_query or "").startswith("clip:") else effects.camera(settings, W, H, d, i)
+            graph = f"[0:v]{fill}{move}{entry}{headline}[v]"
         amap = "1:a"
     else:  # screen recording + you in a corner bubble
         screen = settings.assets_dir / "screen" / scene.screen_asset

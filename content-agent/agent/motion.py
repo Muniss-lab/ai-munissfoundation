@@ -51,7 +51,7 @@ def overlay_filters(overlays: list[dict], settings: Settings, W: int, H: int, wo
 
 def ring_scene(text: str, label: str, secs: float, out: Path, settings: Settings,
                W: int = 1080, H: int = 1920) -> Path:
-    """Full-screen black scene: a small label at the top, a glowing gold ring that scales in, and big
+    """Full-screen black scene: a small label at the top, a glowing gold ring (above centre, clear of the captions) that scales in, and big
     text inside it. Used like B-roll (your voice continues underneath)."""
     from PIL import Image, ImageDraw, ImageFilter
 
@@ -73,9 +73,9 @@ def ring_scene(text: str, label: str, secs: float, out: Path, settings: Settings
     ease = "(1-pow(1-min(1,t/0.45),3))"  # ease-out over 0.45 s
     graph = (
         f"[1:v]format=rgba,scale=w='trunc({size}*(0.6+0.4*{ease})/2)*2':h=-2:eval=frame[r];"
-        f"[0:v][r]overlay=x=(W-w)/2:y=(H-h)/2:eval=frame,"
+        f"[0:v][r]overlay=x=(W-w)/2:y=H*0.42-h/2:eval=frame,"
         f"drawtext=fontfile={effects.TITLE_FONT}:textfile={txt.resolve()}:expansion=none:fontsize={ts}"
-        f":fontcolor=white:x=(w-text_w)/2:y=(h-text_h)/2:alpha='min(1,max(0,(t-0.3)/0.3))',"
+        f":fontcolor=white:x=(w-text_w)/2:y=h*0.42-text_h/2:alpha='min(1,max(0,(t-0.3)/0.3))',"
         f"drawtext=fontfile={effects.TITLE_FONT}:textfile={lab.resolve()}:expansion=none:fontsize={int(W * 0.045)}"
         f":fontcolor=white:x=(w-text_w)/2:y=h*0.17:alpha='min(1,t/0.3)'"
         f"{effects.shake(settings, W, H, at=0.4)}[v]"  # the camera jolts as the ring lands
@@ -228,15 +228,17 @@ def logo_wall_scene(logos: list[Path], title: str, secs: float, out: Path, setti
         d.text((W / 2, H * 0.2), title.upper(), font=f, fill=b["gold"], anchor="mm", stroke_width=2,
                stroke_fill="#000000")
     c = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", int(W * 0.017))
-    d.text((W / 2, H * 0.62), "Logos are trademarks of their owners. Shown for reference; no affiliation.",
-           font=c, fill="#BBBBBB", anchor="mm")
-    base = out.with_suffix(".bg.png")
-    bg.save(base)
-    cols = 2
+    cols = 2 if len(logos) > 1 else 1  # a single logo sits centred
     tw, th = int(W * 0.38), int(W * 0.24)
     gx, gy = int(W * 0.06), int(W * 0.06)
     rows = (len(logos) + cols - 1) // cols
     top = int(H * 0.45 - (rows * th + (rows - 1) * gy) / 2)
+    # the trademark note sits just under the grid, clear of the captions lower down
+    d.text((W / 2, top + rows * th + (rows - 1) * gy + int(H * 0.035)),
+           "Logos are trademarks of their owners. Shown for reference; no affiliation.",
+           font=c, fill="#BBBBBB", anchor="mm")
+    base = out.with_suffix(".bg.png")
+    bg.save(base)
     inputs, graph, src = ["-loop", "1", "-i", str(base)], [], "[0:v]"
     for k, logo in enumerate(logos):
         tile = Image.new("RGB", (tw, th), "#FFFFFF")
