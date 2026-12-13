@@ -5,73 +5,120 @@ Offer: AI employees for real estate sales (lead reply, qualify, book site visit,
 
 Rules for every script in this batch:
 - Staff-fear hook that names builders/brokers in the first line.
-- Plain words; every sentence answers the one before.
-- Goals, not guarantees. "Under a minute" describes how fast the AI replies. No "2X site visits" or other result numbers until real pilots show them.
+- Plain words; every sentence answers the one before. Say "enquiry" and "family", not "lead".
+- Tell it through one simple example person (e.g. "Ravi"), introduced as an example, and replay the same story with the AI employee.
+- Goals, not guarantees. "Within one minute" describes how fast the AI replies. No "2X site visits" or other result numbers until real pilots show them.
 - RERA: the AI shares only approved project details and the RERA number. No claims about price, approvals or possession dates.
 - Opt-in only: the AI replies to people who filled your enquiry form. Never suggest cold messages or calls.
 - Demo chats are labelled "Example chat". Blame the system, never the staff.
 
 ---
 
-## RE-1: The 11 PM enquiry
+## RE-1: The 11 PM enquiry (v3, full production script)
 
 **Title:** A buyer enquired at 11 PM. Your telecaller was asleep.
-**Length:** about 80 s  **Comment keyword:** VISIT
+**Length:** about 2 min (about 290 words at a calm pace)  **Comment keyword:** VISIT
+**Story in one line:** Ravi enquires at night → nobody replies → a competitor replies in one minute and gets the visit → the real problem → the AI employee → replay Ravi's night with the AI → he books your site visit.
 
-**Hook options (pick one):**
-1. Builders and brokers — a buyer enquires about your flat at 11 PM. Your telecaller is asleep. What happens next?
-2. Builders — you paid money for this enquiry. Then nobody called back.
-3. Your best telecaller resigned on Friday. On Saturday, 30 buyers enquired. Who called them?
+Each scene: **SAY** (your exact words) · **HOW** (tone, pause) · **SHOW** (what viewers see) · **SOUND**.
 
-**Script** (v2 — each line answers the question the line before it raises)
+### Scene 1 — Hook (0:00–0:07)
+- **SAY:** "Builders and brokers — a buyer enquires about your flat at 11 PM. Your telecaller is asleep. What happens next?"
+- **HOW:** serious, look straight into the camera. Short pause after "asleep".
+- **SHOW:** you, close-up. Headline "Builders & brokers". A clock pill "11:00 PM".
+- **SOUND:** a low tension note under the music.
 
-> Builders and brokers — a buyer enquires about your flat at 11 PM. Your telecaller is asleep. What happens next?
->
-> Let me show you.
->
-> You run an ad on Facebook. A family sees your project. They like it. So they fill your small enquiry form — name, phone number, "I want a 2BHK."
->
-> But it is 11 PM. Your telecaller went home at 7. So nobody replies.
->
-> Now here is what most builders don't know. That family did not fill only your form. They filled three or four forms — yours and your competitors'.
->
-> One competitor replies in one minute: "Hello! Thanks for your interest. When can you visit the site?"
->
-> You call them next morning at ten. But they have already booked a visit — with your competitor.
->
-> So you paid money for that enquiry, and your competitor got the buyer.
->
-> Is this your telecaller's fault? No. One person cannot be awake all night. One person cannot call fifty families in five minutes. And when that person resigns, all the follow-ups go with them.
->
-> So the real problem is not the person. The real problem is: your business replies only when a person is free.
->
-> That is why smart builders now use an AI employee.
->
-> What is an AI employee? Think of it as a telecaller who works inside your WhatsApp — day and night.
->
-> You teach it once: your projects, your prices, your site timings, your RERA number.
->
-> Then, the moment a family enquires, it replies — in under a minute, even at 11 PM.
->
-> It asks what your telecaller would ask: Which project? What budget? When can you visit?
->
-> And it books the site visit, straight into your calendar.
->
-> So next morning, your telecaller does not chase cold numbers. Your sales team meets families who have already booked a visit.
->
-> It never sleeps. It never resigns. It never forgets a follow-up.
->
-> If you are a builder or a broker, comment VISIT. I'll show you how this works for your project.
+### Scene 2 — Bridge (0:07–0:10)
+- **SAY:** "Let me show you with a simple example."
+- **HOW:** softer, as if you are about to tell a story.
+- **SHOW:** you, wide shot.
 
-**How the flow connects (check before recording):**
-hook question → "let me show you" → how the enquiry happens (ad → form) → why nobody replies (11 PM) → the hidden fact (they enquire with 3–4 builders) → competitor replies fast → you lose the visit → you paid for it → not the telecaller's fault (why) → the real problem (reply only when a person is free) → the answer (AI employee) → what it is (telecaller in WhatsApp) → how it knows (teach once) → what it does (reply, ask, book) → what changes for you → why it beats a person → comment.
+### Scene 3 — Meet Ravi (0:10–0:24)
+- **SAY:** "Meet Ravi. Ravi lives in Chennai with his wife and two kids. They live in a rented house, and they dream of buying their own 2BHK flat."
+- **HOW:** warm, friendly.
+- **SHOW:** a picture of a family at home (AI image, not a real person). Small label "Example".
+- **SAY:** "One night, at 11 PM, Ravi is scrolling Facebook. He sees your ad — your new project. He likes it. So he fills your small enquiry form: his name, his phone number, and 'I want a 2BHK.'"
+- **SHOW:** a phone screen: an ad, then a simple form being filled. Clock "11:00 PM".
+- **SOUND:** soft taps for typing.
 
-**On screen (edit plan):**
-- Hook: "Builders & brokers" headline; clock "7:00 PM" → "11:00 PM".
-- "You paid Facebook": a ₹ pill "Paid lead — no reply".
-- Competitor line: split screen, "1 min" vs "next morning".
-- "Not your telecaller's fault": alert card "One person can't call 50 leads in 5 minutes".
-- Demo (Example chat): 11:02 PM enquiry → AI asks project/budget/visit day → shares project details with a "RERA No: [your number]" placeholder → "Site visit booked: Sunday 11 AM".
-- End: "Never sleeps. Never resigns. Never forgets a follow-up." → "Comment VISIT".
+### Scene 4 — Nobody replies (0:24–0:31)
+- **SAY:** "Ravi is excited. He waits for a reply. But your office is closed. Your telecaller went home at 7. So nobody replies."
+- **HOW:** slow down. Pause after "nobody replies."
+- **SHOW:** a dark, empty office. Then Ravi's phone with no new messages.
+- **SOUND:** music drops out; a clock ticking.
 
-**Recording tips:** record the whole script to the last line in one take (the McDonald's take stopped early). Short pause after the hook question "Who gets the site visit?", then go straight on.
+### Scene 5 — The hidden fact (0:31–0:40)
+- **SAY:** "Now here is what most builders don't know. Ravi did not fill only your form. That same night, he filled three more forms — for three other builders."
+- **HOW:** lean in, like telling a secret.
+- **SHOW:** 4 small forms appear one by one: "Your project", "Builder 2", "Builder 3", "Builder 4".
+- **SOUND:** a pop for each form.
+
+### Scene 6 — The competitor replies (0:40–0:49)
+- **SAY:** "One of them replies in one minute, on WhatsApp: 'Hello Ravi! Thank you for your interest. Can you visit our site this Sunday?' Ravi says yes. Visit booked."
+- **HOW:** a bit faster: this is the moment you lose him.
+- **SHOW:** Example chat from "Builder 3": a "Replied in 1 minute" badge, then "Site visit booked: Sunday".
+- **SOUND:** a message pop, then a soft "booked" chime.
+
+### Scene 7 — Next morning (0:49–0:57)
+- **SAY:** "Next morning at ten, your telecaller calls Ravi. Ravi says, 'Sorry, I've already booked a visit somewhere else.'"
+- **HOW:** sad and flat. Pause after "somewhere else".
+- **SHOW:** clock "10:00 AM". A phone call screen, then the words "Already booked elsewhere".
+- **SOUND:** a soft "wrong" sound.
+
+### Scene 8 — What it cost you (0:57–1:03)
+- **SAY:** "Think about it. You paid money for Ravi's enquiry. And your competitor got Ravi."
+- **HOW:** firm, slow.
+- **SHOW:** you, close-up. Pill "You paid for this enquiry".
+- **SOUND:** a low boom on "got Ravi".
+
+### Scene 9 — Not the telecaller's fault (1:03–1:15)
+- **SAY:** "Is this your telecaller's fault? No. Your telecaller is one person. One person cannot be awake all night. One person cannot call fifty families in five minutes. And when that person resigns, all their follow-ups go with them."
+- **HOW:** kind toward the telecaller, serious about the problem.
+- **SHOW:** you. Checklist: "Can't work all night", "Can't call 50 in 5 minutes", "Leaves → follow-ups leave".
+
+### Scene 10 — The real problem (1:15–1:22)
+- **SAY:** "So the real problem is not the person. The real problem is this: your business replies only when a person is free."
+- **HOW:** strongest line so far. Pause before "your business".
+- **SHOW:** gold stamp "Replies only when a person is free".
+- **SOUND:** music dips, then a hit.
+
+### Scene 11 — The answer (1:22–1:31)
+- **SAY:** "That is why smart builders now use an AI employee. What is an AI employee? Think of it as a telecaller that works inside your WhatsApp — all day, all night."
+- **HOW:** confident, brighter. The music changes here.
+- **SHOW:** ring card "AI EMPLOYEE" with the line "a telecaller inside your WhatsApp".
+- **SOUND:** the music changes to the confident track.
+
+### Scene 12 — You teach it once (1:31–1:39)
+- **SAY:** "You teach it one time: your projects, your prices, your site address, your visit timings, and your RERA number."
+- **HOW:** clear and simple, counting on your fingers.
+- **SHOW:** checklist: "Projects", "Prices", "Site address", "Visit timings", "RERA number".
+
+### Scene 13 — Replay Ravi's night with the AI (1:39–1:55)
+- **SAY:** "Now let's go back to Ravi. 11 PM. He fills your form. Within one minute, your AI employee replies: 'Hello Ravi! Thank you for your interest. Are you looking for a 2BHK or a 3BHK? What is your budget? Can you visit this Sunday?' Ravi answers. The AI books his visit — Sunday, 11 AM — straight into your calendar. And it sends him the site location."
+- **HOW:** happy and lively: this is the wow moment.
+- **SHOW:** Example chat on a phone: the 11:02 PM enquiry → the AI asks 2BHK/3BHK, budget and visit day → Ravi answers → "Site visit booked: Sunday 11 AM" → a location pin. "Replied in under 1 minute" badge. A calendar entry pops in.
+- **SOUND:** a pop per message, typing during the dots, a success chime on "booked".
+
+### Scene 14 — What changes for you (1:55–2:01)
+- **SAY:** "Next morning, your telecaller doesn't chase Ravi. Ravi is already coming to your site on Sunday."
+- **HOW:** calm and satisfied.
+- **SHOW:** a sunny site-visit image: a family arriving at a building site (AI image).
+
+### Scene 15 — Why it wins (2:01–2:06)
+- **SAY:** "Your AI employee never sleeps. It never resigns. It never forgets a follow-up."
+- **HOW:** one beat per line.
+- **SHOW:** three lines appear one by one.
+
+### Scene 16 — Call to action (2:06–2:12)
+- **SAY:** "If you are a builder or a broker, comment VISIT. I'll show you how this works for your project."
+- **HOW:** warm, smile, point down to the comments.
+- **SHOW:** gold "Comment VISIT".
+
+### Recording checklist
+- Record all 16 scenes to the last line in one take (the McDonald's take stopped early). If you stumble, pause, then repeat the whole sentence.
+- Keep your natural pauses, especially after "nobody replies", "somewhere else" and "got Ravi".
+- Read it aloud once to someone outside real estate first. If they can explain back why the builder lost Ravi and what the AI employee does, the script is clear.
+- Only keep the "Example" label on Ravi; he is not a real customer.
+
+### Shorter cut (about 75 s), if needed
+Drop Scene 3's first sentence, Scene 12 and Scene 14, and shorten Scene 13 to: "Now Ravi's enquiry gets a reply within one minute, and his visit is booked for Sunday."
