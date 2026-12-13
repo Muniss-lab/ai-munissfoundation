@@ -50,6 +50,16 @@ Built for reach (short-video platforms rank on watch-through, rewatches, shares,
   into the first, so the video loops.
 - Make it worth saving: a clear numbered list or a number people will want to come back to.
 
+Flow (the script must sound like one connected thought, never a list of separate lines):
+- Every sentence answers the question the previous sentence raised. Join them with natural spoken
+  bridges: "but", "so", "that's why", "because", "and here's the thing", "now", "which means",
+  "the result?". Use the "but / therefore" rule: never "and then... and then...".
+- Each step says why it follows from the last one ("Once you have that list, step 2 is...").
+- Repeat one key word to link ideas (decision → decisions → decision log), so the viewer never
+  loses the thread.
+- Read it aloud: if a sentence could be moved elsewhere without changing the meaning, it is not
+  connected yet. Rewrite it.
+
 Viewer psychology (use it to earn attention honestly; never mislead, never promise what the
 video does not deliver):
 - Curiosity gap: the hook raises a question the viewer badly wants answered and the answer comes
@@ -122,6 +132,8 @@ Score this video plan from 1 to 10 on each criterion, as that audience would fee
 - retention: open loop early and closed late, something new every few seconds, ending that loops
   back to the start; would people watch to the end and rewatch?
 - shareability: is there a line an owner would forward, a reason to save, a clear comment trigger?
+- flow: every sentence follows from the one before with a clear spoken bridge (but, so, that's why,
+  because); steps say why they follow; no sentence could be moved without breaking the meaning.
 - psychology: curiosity gap in the hook, self-relevant detail, clear stakes, a re-hook every 8-10
   seconds, numbered steps, contrast, and a payoff that keeps the hook's promise.
 

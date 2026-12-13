@@ -206,8 +206,19 @@ def test_looks_change_grade_transitions_and_bars():
     from agent import effects
 
     s = load_settings(dry_run=True)
+    s.video.setdefault("effects", {})["look"] = "studio"
     studio = (effects.grade(s), effects.xfade_style(1, s), effects.letterbox(s))
     s.video.setdefault("effects", {})["look"] = "cinema"
     cinema = (effects.grade(s), effects.xfade_style(1, s), effects.letterbox(s))
     assert studio[0] != cinema[0] and cinema[1] == "dissolve" and studio[2] == "" and "drawbox" in cinema[2]
     assert effects.cut_sound(s, 1) == "swipe_soft"
+
+
+def test_beauty_levels():
+    from agent import effects
+    from types import SimpleNamespace
+    off = SimpleNamespace(video={"effects": {"beauty": "off"}})
+    med = SimpleNamespace(video={"effects": {"beauty": "medium"}})
+    assert effects.beauty(off) == ""
+    f = effects.beauty(med)
+    assert f.startswith(",nlmeans") and "bilateral" in f and "all_opacity=0.65" in f

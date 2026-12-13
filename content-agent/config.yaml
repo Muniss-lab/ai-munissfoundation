@@ -113,6 +113,8 @@ video:
   # keywords, a STEP badge that stays through each point, soft music that dips while you speak.
   # For a louder style, turn on zoom_punch (e.g. 0.08), flash, headline_pop, caption_pop, progress_bar.
   effects:
+    look: cinema                 # LOCKED premium style: Hollywood grade, cinema bars, soft dissolves (see STYLE.md)
+    beauty: medium               # face smoothing + brighter skin on your own footage: off | light | medium | strong
     zoom_punch: 0
     flash: false
     headline_pop: false

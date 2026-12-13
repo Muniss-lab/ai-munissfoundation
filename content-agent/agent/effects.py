@@ -228,9 +228,11 @@ LOOKS = {
                         "vignette=PI/5,noise=alls=5:allf=t",
                "xfades": None, "bars": 0.0, "camera": 1.0},
     # a film: warm highlights, teal shadows, heavier grain, black cinema bars, soft dissolves
-    "cinema": {"grade": ",eq=contrast=1.12:saturation=0.95:gamma=0.95,"
-                        "colorbalance=rs=-0.08:gs=-0.02:bs=0.08:rm=0.03:bm=-0.03:rh=0.09:gh=0.03:bh=-0.08,"
-                        "curves=preset=medium_contrast,vignette=PI/4,noise=alls=9:allf=t",
+    # Hollywood-style: bright, flattering skin; teal shadows, warm highlights, soft film roll-off, fine grain
+    "cinema": {"grade": ",eq=contrast=1.07:saturation=1.02:gamma=1.02,"
+                        "colorbalance=rs=-0.06:gs=-0.01:bs=0.07:rm=0.02:bm=-0.02:rh=0.05:gh=0.02:bh=-0.05,"
+                        "curves=master='0/0.025 0.25/0.24 0.5/0.52 0.8/0.84 1/0.975',"
+                        "vignette=PI/6,noise=c0s=6:c0f=t+u",
                "xfades": ["dissolve", "fadeblack", "smoothleft", "zoomin", "dissolve", "smoothright", "fade",
                           "fadeblack"],
                "bars": 0.085, "camera": 0.7},
@@ -245,6 +247,22 @@ LOOKS = {
 
 def look(settings: Settings) -> dict:
     return LOOKS.get(str(config(settings).get("look", "studio")), LOOKS["studio"])
+
+
+# Flattering face for recorded footage: gentle denoise, skin smoothing that keeps edges (eyes, hair,
+# lips stay sharp), a brighter lift and crisp detail. video.effects.beauty: off | light | medium | strong
+BEAUTY = {"light": (0.45, 1.06, 0.02), "medium": (0.65, 1.12, 0.035), "strong": (0.8, 1.18, 0.05)}
+
+
+def beauty(settings: Settings) -> str:
+    """Comma-prefixed beauty filters for your own footage, or '' if switched off."""
+    level = BEAUTY.get(str(config(settings).get("beauty", "off")))
+    if not level:
+        return ""
+    smooth, gamma, lift = level
+    return (",nlmeans=s=1.0:p=3:r=9,split[bo][bs];"
+            "[bs]bilateral=sigmaS=10:sigmaR=0.06,bilateral=sigmaS=6:sigmaR=0.05[bm];"
+            f"[bo][bm]blend=all_mode=normal:all_opacity={smooth},eq=gamma={gamma}:brightness={lift},cas=0.4")
 
 
 def grade(settings: Settings) -> str:

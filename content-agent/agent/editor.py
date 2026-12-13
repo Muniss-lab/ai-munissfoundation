@@ -21,10 +21,11 @@ from .settings import Settings
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 # Intermediate files are kept near-lossless so quality is only lost once, in the final encode.
-ENCODE = ["-c:v", "libx264", "-preset", "fast", "-crf", "14", "-pix_fmt", "yuv420p", "-r", "30",
+ENCODE = ["-c:v", "libx264", "-preset", "fast", "-crf", "12", "-pix_fmt", "yuv420p", "-r", "30",
           "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2"]
 # The final video: high quality for Instagram / YouTube (they re-compress, so start clean).
-FINAL_ENCODE = ["-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high", "-pix_fmt", "yuv420p",
+FINAL_ENCODE = ["-c:v", "libx264", "-preset", "slower", "-crf", "15", "-tune", "film", "-profile:v", "high",
+                "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                 "-r", "30", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2"]
 
 
@@ -228,7 +229,8 @@ def _build_segment(scene: Scene, clip: Path | None, voice: Path, d: float, out: 
         punch = effects.camera(settings, W, H, d, i, base)
         if not punch and base > 1:
             punch = f",crop=iw/{zoom}:ih/{zoom},scale={W}:{H}"
-        graph = f"[0:v]{fill}{punch}{grade}{entry}{headline}[v]"
+        beauty = effects.beauty(settings) if scene.visual == Visual.avatar and grade else ""
+        graph = f"[0:v]{fill}{beauty}{punch}{grade}{entry}{headline}[v]"
         amap = "0:a"
     elif scene.visual == Visual.broll:
         broll = _cutaway(scene.broll_query or scene.text[:40], settings, work / f"broll_{i:02d}.mp4", d)
