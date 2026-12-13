@@ -3,6 +3,23 @@
 **Goal:** reach (millions) plus buyers for AI employees (done-for-you) and the course.
 **Style:** Premium Style v1 (locked). Natural pauses. One message on screen at a time.
 
+## Main angle: staff fear → systems → AI employees (v3 hooks, use these)
+Every video opens on a staff fear, shows that a **system** solves it, and presents the **AI employee** as today's system.
+Tone: respectful to staff. "Stop depending on one person", never "fire your staff".
+
+| # | Video | Hook A (staff fear) | Hook B |
+|---|---|---|---|
+| 1 | Amul | "If your business stops the day your best staff member leaves, watch how poor farmers beat India's biggest butter brand." | "Amul never depended on one person. That's how farmers beat India's biggest butter brand." |
+| 2 | Staff quits | "If one staff member quits and your business stops, you don't own a business." | "Your best employee will resign one day. What happens to your business that morning?" |
+| 3 | First AI employee | "My staff go home at 7. My business doesn't. Meet the employee that never takes leave." | "Tired of staff taking leave on your busiest day? Meet my newest employee." |
+| 4 | Honda | "Business owners who do every job themselves because they can't trust staff: Honda had the same problem." | "Toyota rejected him. He built Honda without doing everything himself." |
+| 5 | Holiday demo | "Every owner's fear: 'If I take a holiday, my staff will miss customers.' I took 3 days off. Here's what happened." | "My staff were off and so was I. My business still answered every customer." |
+| 6 | 3 jobs | "Your staff waste hours every day on 3 jobs an AI employee can do today." | "Stop depending on staff for these 3 jobs. Hand them to an AI employee." |
+| 7 | Receptionist cost | "Your receptionist takes leave, misses calls after 7, and costs ₹[X] a month. Here's the teammate that never does." | "Missed calls every Sunday? Your receptionist isn't the problem. Your system is." |
+| 8 | Keyence | "Scared your best salesperson will leave and take your customers? This company made sure that never matters." | "This company's profits don't depend on any star employee. Here's their system." |
+| 9 | Build step 1 | "Before your next staff member quits, build this: your first AI employee, step 1." | "Your staff's knowledge is in their heads. Step 1 puts it into an AI employee." |
+| 10 | Offer | "If you're tired of depending on staff for every reply, I'm building AI employees for 5 businesses this month." | "5 businesses. 5 AI employees that never quit. Comment AI for a slot." |
+
 ## How every script is built for millions
 - **0–1.5 s:** a visual pattern break plus a bold line on screen, matching the first spoken words.
 - **The first line opens a question** that is answered only near the end (open loop).
