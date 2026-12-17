@@ -10,7 +10,7 @@ Copy everything below the line into Claude (or any video/script tool) to make a 
 - **What she does:** builds **AI sales employees** for real estate businesses, done-for-you and personally set up. She specialises in real estate.
 - **Audience:** Indian real estate **builders/developers** (main) and **brokers/agents/channel partners**. Mostly Chennai, Bangalore and other South Indian cities, owners aged 30–60, busy and sceptical of "tech".
 - **Where it is watched:** sent on **WhatsApp after a cold call**, and on the website or LinkedIn. Prospects watch on a phone.
-- **Single goal:** the viewer replies **"DEMO"** or books a 20-minute call at **https://cal.com/poongodi-m-ge4o4x/aiemployee**.
+- **Single goal:** the viewer replies **"BLUEPRINT"** or books a 20-minute call at **https://cal.com/poongodi-m-ge4o4x/aiemployee**.
 
 ## 2. The feeling the video must create (in this order)
 
@@ -47,13 +47,16 @@ Show each step on a phone-chat screen, tied to the pain it fixes:
 
 ## 5. The offer (end of every explainer)
 
-- **30-day pilot on one project, live in 14 days.**
-- **Free demo built on the prospect's own project first**, so they can chat with it themselves, as a buyer.
+- **Main offer: a FREE AI Sales System Blueprint for their business, sent after a free 20-minute call.** It's made for their business: where their buyers are slipping away, and exactly how an AI sales employee would fix it, step by step. "Whether you work with me or not, it's yours to keep."
+- Next step after the blueprint: a free demo built on their own project, then a **30-day pilot on one project, live in 14 days**.
 - Her promise: "I don't sell software and disappear. I personally study your project, train the AI on your prices, brochure and way of selling, test every answer, and stay with you while it runs. You see it working before you pay anything."
-- CTA: **Reply "DEMO"** or **book a 20-minute call**: https://cal.com/poongodi-m-ge4o4x/aiemployee
+- CTA: **Reply "BLUEPRINT"** or **book the 20-minute call**: https://cal.com/poongodi-m-ge4o4x/aiemployee
 - Closing line, for example: "You've worked too hard for this project to lose buyers in silence."
 
 ## 6. Script rules
+
+- **Continuity:** tell ONE continuous story. Follow one buyer (e.g. Ramesh) through the whole journey so every problem happens to him in order (late reply → junk-lead chaos → forgotten → no-show → salesperson resigns with his number → buried in Excel → owner has no answer). Then "Sound familiar?" Then **replay the same story with the AI sales employee**, the same buyer and a different ending, so each fix is crystal clear.
+- Don't label problems as "PAIN" on screen. Show them as what happened to the buyer, plus a "Sound familiar?" checklist.
 
 - Length: **about 2:00–2:40** for explainers (sales asset). Social Reels/Shorts stay **under 90 s**.
 - **Continuous, flowing sentences** that read like one story, not bullet points read aloud.
@@ -68,7 +71,7 @@ Show each step on a phone-chat screen, tied to the pain it fixes:
 - **Vertical 1080×1920** (also export a 16:9 version if asked).
 - **Boxed layout:** black frame, rounded video box, her name and "Doctorate in AI · AI Employees for Real Estate" at the top, a bold 2-line title above the box (keyword in yellow), word-by-word captions below.
 - **No face** in explainers unless asked. Use her **cloned voice** only (same voice every time).
-- Scenes: story images, phone-chat demo, pain cards that pile up (red), offer card (gold), CTA card (green "Reply DEMO" button plus the link).
+- Scenes: story images, phone-chat demo, a "what happened to the buyer" checklist that piles up (red), offer card (gold), CTA card (green "Reply BLUEPRINT" button plus the link).
 - **People in images:** **Indian faces**, **fully and properly dressed** (no shirtless or revealing images), modern Indian homes and offices. Money shown as **Indian rupees**. Check every image before use.
 - **Cinematic:** colour grade, light-leak and whip transitions on cuts, punch-zooms, glitch hits on big moments.
 - **Music:** always **bold and cinematic** (e.g. "Heroic Age" or "Volatile Reaction", Kevin MacLeod, CC BY 4.0, with credit). Low under the voice, lift at the solution.
@@ -83,7 +86,7 @@ Show each step on a phone-chat screen, tied to the pain it fixes:
 - **Example project name (label "Example"):** [e.g. Sunrise Homes]
 - **Length target:** [2:00–2:40]
 - **Format:** [vertical / 16:9 / both]
-- **CTA:** [Reply DEMO + Cal.com link]
+- **CTA:** [Reply BLUEPRINT + Cal.com link]
 
 ## 9. Output wanted
 
