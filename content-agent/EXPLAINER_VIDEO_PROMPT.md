@@ -18,7 +18,7 @@ Copy everything below the line into Claude (or any video/script tool) to make a 
 2. **Pain, recognised:** "That's exactly what happens in my office." Use a short, relatable story (e.g. buyer Ramesh enquires at 10:14 PM Sunday, the salesperson is asleep, a competitor replies in 2 minutes).
 3. **Clarity:** "Now I understand exactly how it works." Show a real enquiry being handled step by step, on screen, in simple words. No jargon.
 4. **Assurance:** "She will personally make this work for MY project." Her personal promise: she studies the project, trains the AI, tests every answer, stays with them, and they **see it working before paying**.
-5. **Action:** "There's no risk in replying DEMO."
+5. **Action:** "There's no risk in replying BLUEPRINT."
 
 ## 3. The 7 pains to touch (use all, or the ones that fit the angle)
 
