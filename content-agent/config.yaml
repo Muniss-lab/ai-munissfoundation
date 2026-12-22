@@ -1,0 +1,165 @@
+# Your preferences. Edit freely; no secrets here (keys go in .env).
+
+creator:
+  name: "Muniss Foundation"            # how you introduce yourself
+  niche: "Business coaching for service businesses, and AI employees"
+  audience: >-
+    Established Indian business owners doing ₹5 crore+ revenue a year, mainly service businesses
+    (agencies, consultancies, CA/legal firms, clinics, IT services, training and education firms)
+    with at least ₹1 crore annual profit. They have a team and a working business; their problems
+    are scale, owner dependency, delegation, senior hiring, margins and their own time.
+    Not beginners, side-hustlers or small traders.
+  default_language: "English"          # can be changed per video in the brief
+  call_to_action: "Comment the keyword to get the free checklist, and follow for more"
+  comment_keyword_hint: "SCALE"        # example comment-trigger word; Claude picks one per video
+  voice_and_tone: "Direct, confident, warm. Speaks like a coach to one person. Short sentences."
+  avoid:
+    - "Hype or income guarantees"
+    - "Jargon without explaining it"
+
+# What the videos are about. When you don't name a pillar, the agent picks the one furthest
+# below its share of your past videos, so the mix stays at these percentages.
+#
+# Each pillar has story angles. Claude picks the angle that best fits the brief, or you choose
+# one with --angle. Stories come from stories.yaml (your real, anonymised client stories).
+content_pillars:
+  business_coaching:
+    share: 0.70
+    focus: >-
+      Business coaching for scaling a service business: leadership team, delegation and owner
+      dependency, systems and SOPs, hiring senior people, sales and pricing, margins and cash,
+      the owner's time and role. AI may appear briefly as a helper, but the lesson is the business.
+    angles:
+      success_breakdown: >-
+        How a business crossed a milestone (e.g. ₹5 Cr to ₹20 Cr, or owner out of daily
+        operations): the 2-3 decisions that made the difference, the turning point, the numbers.
+      failure_postmortem: >-
+        Why a profitable business stalled or collapsed: the exact moment it went wrong, the warning
+        signs everyone ignored, and what the owner should have done instead.
+      success_vs_failure: >-
+        Two similar businesses, same starting point; one scaled and one failed. The one decision
+        that separated them.
+      myth_bust: >-
+        A belief most ₹5 Cr+ owners hold that is quietly costing them, why it is wrong, what is true.
+      framework: >-
+        A practical 3-step system the owner can apply this week, proven with a story.
+  ai_employees:
+    share: 0.30
+    focus: >-
+      AI employees: AI agents that do a real role in a service business (sales follow-up,
+      lead qualification, client onboarding, reports, recruitment screening, support, content).
+      Show what the AI employee does, what it costs compared with a hire, how to set it up and
+      manage it like a team member, and where a human must stay in charge. Practical, no hype.
+    angles:
+      ai_employee_in_action: >-
+        Show one AI employee doing one real job end to end (screen demo), and the result.
+      before_after: >-
+        A business before and after adding an AI employee: hours, response time, cost, revenue.
+      cost_vs_hire: >-
+        The real cost of an AI employee compared with hiring for the same role, including where
+        the AI is worse and a human is still needed.
+      ai_failure: >-
+        Where a business failed with AI (wrong role, no owner, no checks), and how to avoid it.
+
+# Quality gate: a second Claude pass scores every plan 1-10 and rewrites weak ones.
+quality:
+  min_score: 8          # every criterion must reach this
+  max_rewrites: 2
+
+# Video formats. Pick one with `active`. Presets describe format, pacing and delivery only:
+# scripts are always in your own words, stories and brand, never another coach's lines,
+# frameworks, programme names or catchphrases.
+style:
+  active: indian_business_coach
+  presets:
+    # Energetic Indian business-coaching format for SME owners (like Rajiv Talreja-style videos)
+    indian_business_coach:
+      rules:
+        - "Speak peer-to-peer to owners of ₹5 crore+ service businesses with ₹1 crore+ profit. Never explain basics; assume they already have a team, clients and cash flow."
+        - "Language: clear, confident English as an Indian business coach speaks it on stage; Indian context, figures in lakhs/crores."
+        - "Open by calling out a specific growth-stage problem as a direct question to the owner (e.g. business stops when you take a holiday, second-line leaders not stepping up, stuck at the same revenue for 3 years, margins falling as the team grows)."
+        - "High energy, stage-speaker delivery: strong conviction, rhetorical questions, repetition of the key line for emphasis."
+        - "Teach one practical system in 3 simple steps, each with a realistic example from a ₹5-50 crore service business (agency, consultancy, CA firm, clinic chain, IT services, training company)."
+        - "Show how AI makes that system easier, with a screen demo where one is available."
+        - "Tell a short client story (anonymised) with a before/after result; never promise guaranteed income."
+        - "Close with a strong one-line takeaway, then the call to action."
+    # Fast-cut, framework-led format (like Dan Martell-style videos)
+    fast_paced_ai_coach:
+      rules:
+        - "Hook in the first sentence: a bold claim, a painful problem, or a surprising number."
+        - "One clear idea per video, delivered as a simple numbered framework (2-4 steps)."
+        - "Short punchy sentences. Change the shot every 3-6 seconds."
+        - "Mix talking-to-camera with B-roll and screen demos of the AI tools being used."
+        - "Use a concrete story or client example (anonymised) to prove the point."
+        - "End with one clear call to action."
+  rules: []   # extra rules that apply to every preset
+
+video:
+  orientation: vertical          # vertical (Reels/Shorts/TikTok) or horizontal (YouTube long-form)
+  target_seconds: 40            # 30-45s performs best for Reels/Shorts
+  punch_in_zoom: 1.10            # every other talking shot zooms in; 1.0 turns it off
+  caption_words: 5               # words per caption (shown as two short lines)
+  # Brand colours (Muniss: white, emerald green and gold, with a little red). Headlines sit on
+  # Step badges are emerald with a gold ring, keywords glow gold, loss/mistake words turn red,
+  # your bubble has a gold ring.
+  brand:
+    white: "#FFFFFF"
+    emerald: "#047857"
+    gold: "#D4AF37"
+    red: "#C8102E"
+    dark: "#022C22"
+  caption_color: "#FFFFFF"       # bold white captions...
+  # Editing style. The default is clean and premium: steady cuts, Inter captions with gold
+  # keywords, a STEP badge that stays through each point, soft music that dips while you speak.
+  # For a louder style, turn on zoom_punch (e.g. 0.08), flash, headline_pop, caption_pop, progress_bar.
+  effects:
+    look: cinema                 # LOCKED premium style: Hollywood grade, cinema bars, soft dissolves (see STYLE.md)
+    beauty: medium               # face smoothing + brighter skin on your own footage: off | light | medium | strong
+    zoom_punch: 0
+    flash: false
+    headline_pop: false
+    caption_pop: false
+    highlight_color: "#D4AF37"   # ...with numbers, money and KEYWORDS in gold
+    warning_color: "#C8102E"     # ...and loss / mistake words in red
+    sfx: true                    # plays only real files you put in assets/sfx/ (whoosh, pop, impact, ding)
+    sfx_volume: 0.5
+    music_duck: true             # music dips while you speak
+    progress_bar: false
+    progress_color: "#D4AF37"
+  caption_size: 13
+  caption_font: "Inter Display ExtraBold"
+  headline_font_file: ""           # empty = Inter Display ExtraBold
+  # Background music from assets/music/. Kevin MacLeod tracks (incompetech.com) are free for business
+  # use with a credit line; music_credit is added to the post caption automatically.
+  music: "Inspired.mp3"
+  music_start: 0                 # seconds into the track to start from
+  music_volume: 0.10
+  music_credit: "Music: Inspired by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0"
+  avatar_background_color: ""    # e.g. "#0F172A"; empty keeps the background from your footage
+
+voice:
+  provider: heygen               # heygen (voice cloned in HeyGen) or elevenlabs
+  elevenlabs_model: eleven_multilingual_v2
+
+publishing:
+  platforms: [youtube, instagram, linkedin, facebook]   # also: tiktok, twitter
+  require_approval: true         # nothing is posted until you run the publish command
+  youtube_visibility: public
+  # Posting calendar for `publish --next-slot`. Start with these common times for Indian business
+  # owners, then change them to the best times your own Instagram/YouTube insights show.
+  timezone: Asia/Kolkata
+  post_times: ["08:30", "13:00", "20:30"]
+  post_days: [mon, tue, wed, thu, fri, sat]
+
+# Your HeyGen avatar looks. Run `python -m agent looks` to list their IDs, then fill these in.
+# type: "avatar" for a video-trained avatar (your verified main look), "talking_photo" for
+# photo-based looks. Use one with --look <name>, or turn on rotate_looks for variety.
+avatar:
+  default_look: ""            # e.g. armchair
+  rotate_looks: false
+  looks: {}
+  #  armchair:      {id: "...", type: avatar}          # verified main look (most realistic)
+  #  blue_hoodie:   {id: "...", type: talking_photo}
+  #  black_hoodie:  {id: "...", type: talking_photo}
+  #  grey_zip:      {id: "...", type: talking_photo}
+  #  studio_host:   {id: "...", type: talking_photo}
