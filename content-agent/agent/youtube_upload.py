@@ -3,7 +3,7 @@
 Reads YT_CLIENT_ID, YT_CLIENT_SECRET and YT_REFRESH_TOKEN from the environment.
 Usage: python -m agent.youtube_upload VIDEO.mp4 meta.json
 meta.json: {"title": ..., "description": ..., "tags": [...], "privacy": "public",
-            "pinned_comment": "...optional..."}
+            "pinned_comment": "...optional...", "thumbnail": "...optional .jpg/.png path..."}
 Prints the video id. Videos from an unaudited API project stay private until
 Google approves the project.
 """
@@ -40,6 +40,16 @@ def upload(video: str, meta: dict) -> str:
             "Authorization": f"Bearer {tok}", "Content-Type": "video/mp4"})
     with urllib.request.urlopen(put) as r:
         vid = json.load(r)["id"]
+    if meta.get("thumbnail"):  # JPG/PNG under 2 MB; needs a verified channel
+        with open(meta["thumbnail"], "rb") as f:
+            treq = urllib.request.Request(
+                f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={vid}", data=f.read(),
+                method="POST", headers={"Authorization": f"Bearer {tok}",
+                                        "Content-Type": "image/png" if meta["thumbnail"].endswith(".png") else "image/jpeg"})
+        try:
+            urllib.request.urlopen(treq).read()
+        except Exception as e:
+            print("thumbnail failed:", e, file=sys.stderr)
     if meta.get("pinned_comment"):
         c = {"snippet": {"videoId": vid, "topLevelComment": {"snippet": {"textOriginal": meta["pinned_comment"]}}}}
         creq = urllib.request.Request("https://www.googleapis.com/youtube/v3/commentThreads?part=snippet",
